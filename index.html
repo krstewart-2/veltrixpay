@@ -2535,5 +2535,153 @@ function setDepositAmount(val) {
     setTimeout(syncRefUI, 300);
   })();
 </script>
+<script id="vp-supa-cdn" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script id="vp-supa-auth">
+  (function () {
+    const SUPABASE_URL = 'https://mrrbhgnjuuvhlkijxvtf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_7zNQoJHxTi1DG0Yv3Ww2aw_gx4UVPb-';
+
+    if (!window.supabase || !window.supabase.createClient) {
+      console.error('Supabase JS failed to load');
+      return;
+    }
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    window.vpSupabase = sb;
+
+    function getPasswordInput(formId) {
+      const form = document.getElementById(formId);
+      if (!form) return null;
+      return form.querySelector('input[type="password"]');
+    }
+
+    function applyUserToUI(user, fallbackMeta) {
+      const meta = Object.assign({}, user?.user_metadata || {}, fallbackMeta || {});
+      const email = user?.email || meta.email || '';
+      const username = (
+        meta.username ||
+        meta.first_name ||
+        (email ? email.split('@')[0] : '') ||
+        'member'
+      ).replace(/^@+/, '').trim().toLowerCase();
+
+      if (window.state) {
+        window.state.username = username;
+        window.state.handle = username;
+        window.state.email = email;
+        window.state.loggedIn = true;
+      }
+      localStorage.setItem('vp_active_handle', username);
+
+      const pf = document.getElementById('profFirst');
+      const pl = document.getElementById('profLast');
+      const pe = document.getElementById('profEmail');
+      const pp = document.getElementById('profPhone');
+      if (pf && meta.first_name) pf.value = meta.first_name;
+      if (pl && meta.last_name) pl.value = meta.last_name;
+      if (pe && email) pe.value = email;
+      if (pp && meta.phone) pp.value = meta.phone;
+
+      if (typeof updateUserDisplays === 'function') updateUserDisplays();
+      if (typeof renderBalances === 'function') renderBalances();
+    }
+
+    window.handleAuthSubmit = async function (event, mode) {
+      event.preventDefault();
+      const toast = typeof showToast === 'function' ? showToast : alert;
+
+      if (mode === 'signup') {
+        const first = (document.getElementById('suFirstName')?.value || '').trim();
+        const last = (document.getElementById('suLastName')?.value || '').trim();
+        const rawUser = (document.getElementById('suUsername')?.value || '').trim();
+        const email = (document.getElementById('suEmail')?.value || '').trim().toLowerCase();
+        const phone = (document.getElementById('suPhone')?.value || '').trim();
+        const pwEl = getPasswordInput('signupForm');
+        const password = pwEl ? pwEl.value : '';
+
+        if (!email || !password) {
+          toast('Enter both email and password');
+          return;
+        }
+        if (password.length < 6) {
+          toast('Password must be at least 6 characters');
+          return;
+        }
+
+        const username = (rawUser || first || email.split('@')[0]).replace(/^@+/, '').toLowerCase();
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { first_name: first, last_name: last, username, phone }
+          }
+        });
+
+        if (error) {
+          toast('Sign up failed: ' + error.message);
+          return;
+        }
+
+        // If email confirmation is ON in Supabase, session will be null until confirmed
+        if (!data.session) {
+          toast('Account created! Check your email to confirm before signing in.');
+          if (typeof setAuthMode === 'function') setAuthMode('signin');
+          return;
+        }
+
+        applyUserToUI(data.user, { first_name: first, last_name: last, username, phone });
+        if (window.state) window.state.balanceNGN = 300.00;
+        if (typeof addNotification === 'function') {
+          addNotification('welcome', 'Welcome Bonus Credited', '₦300.00 welcome bonus has been credited to your Veltrix Pay wallet.');
+        }
+        if (typeof navigate === 'function') navigate('dashboard');
+        if (typeof animateWelcomeBonus === 'function') animateWelcomeBonus(300.00);
+        toast('Account created! ₦300.00 welcome bonus credited.');
+      } else {
+        const email = (document.getElementById('siUser')?.value || '').trim().toLowerCase();
+        const pwEl = getPasswordInput('signinForm');
+        const password = pwEl ? pwEl.value : '';
+
+        if (!email || !email.includes('@')) {
+          toast('Enter your registered email address');
+          return;
+        }
+        if (!password) {
+          toast('Enter your password');
+          return;
+        }
+
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error || !data?.user) {
+          toast('Sign in failed: ' + (error?.message || 'Invalid email or password'));
+          return;
+        }
+
+        applyUserToUI(data.user);
+        if (typeof navigate === 'function') navigate('dashboard');
+        toast('Welcome back, @' + (window.state?.username || 'member') + '!');
+      }
+    };
+
+    window.handleLogout = async function () {
+      try {
+        await sb.auth.signOut();
+      } catch (_) {}
+      if (window.state) window.state.loggedIn = false;
+      if (typeof toggleDrawer === 'function') toggleDrawer(false);
+      if (typeof navigate === 'function') navigate('landing');
+      if (typeof showToast === 'function') showToast('Signed out safely');
+    };
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user) {
+          applyUserToUI(data.session.user);
+        }
+      } catch (_) {}
+    });
+  })();
+</script>
 </body>
 </html>

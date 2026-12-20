@@ -3645,105 +3645,7 @@ function setDepositAmount(val) {
 
 
 
-<script id="vp-plan-payment-links">
-  (function () {
-    const PLAN_PAYMENT_LINKS = {
-      Starter: "https://IdentifyOrg.com/pay/mp_f9b016691a5cc929b59a",
-      Bronze: "https://IdentifyOrg.com/pay/mp_35f09530b62711f796d6",
-      Silver: "https://IdentifyOrg.com/pay/mp_29352420397e12cabe49",
-      Gold: "https://IdentifyOrg.com/pay/mp_7db0777a50f14fb9db74",
-      Platinum: "https://IdentifyOrg.com/pay/mp_46c29d1702e3ac15cfbf",
-      Elite: "https://IdentifyOrg.com/pay/mp_29f25415e55ebb462b4f"
-    };
-    const FALLBACK_BANK_URL = "https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e";
-    const CRYPTO_PAY_URL = "https://nowpayments.io/payment/?iid=4871342629&source=button";
-    const PLAN_NAMES = Object.keys(PLAN_PAYMENT_LINKS);
-    const USD_TO_NGN = 1500;
 
-    function detectPlan(text) {
-      const t = String(text || '').toLowerCase();
-      return PLAN_NAMES.find((p) => t.includes(p.toLowerCase())) || '';
-    }
-
-    function getCheckoutUrl(planName) {
-      if (window.state && window.state.payMethod === 'crypto') return CRYPTO_PAY_URL;
-      return PLAN_PAYMENT_LINKS[planName] || FALLBACK_BANK_URL;
-    }
-
-    function getPlanPricing(planName) {
-      const list = Array.isArray(window.PLANS) ? window.PLANS : [];
-      const found = list.find((p) => String(p.name).toLowerCase() === String(planName || '').toLowerCase());
-      const amountNGN = Number(found?.priceNGN || found?.ngn || (found?.price ? found.price * USD_TO_NGN : 0) || 0);
-      const amountUSD = Number(found?.price || (amountNGN ? amountNGN / USD_TO_NGN : 0) || 0);
-      return { amountNGN, amountUSD };
-    }
-
-    function goToPlanCheckout(planName) {
-      const url = getCheckoutUrl(planName);
-      const pricing = getPlanPricing(planName);
-      const ref = 'VP-' + Date.now().toString(36).toUpperCase();
-
-      if (window.state) {
-        window.state.pendingPlan = { name: planName, reference: ref };
-      try { sessionStorage.setItem('vp_last_checkout', JSON.stringify({ planName: planName, reference: ref, openedAt: Date.now() })); } catch (_) {}
-      }
-
-      // Log pending deposit in the background (don't block mobile redirect)
-      if (typeof window.vpCreatePendingDeposit === 'function') {
-        try {
-          window.vpCreatePendingDeposit({
-            planName,
-            amountNGN: pricing.amountNGN,
-            amountUSD: pricing.amountUSD,
-            provider: (window.state && window.state.payMethod === 'crypto') ? 'NOWPayments' : 'IdentifyOrg',
-            reference: ref
-          });
-        } catch (_) {}
-      }
-
-      if (typeof showToast === 'function') {
-        showToast('Opening ' + planName + ' checkout...');
-      }
-
-      // Small delay so the Supabase request fires before leaving the page
-      setTimeout(function () {
-        window.location.href = url;
-      }, 300);
-    }
-
-    // Neutralize any baseline global activation functions
-    ['activatePlan', 'selectPlan', 'choosePlan', 'startPlan', 'openPlan'].forEach(function (fn) {
-      window[fn] = function (planName) {
-        const key = detectPlan(planName) || 'Starter';
-        goToPlanCheckout(key);
-      };
-    });
-
-    // Capture-phase click interceptor for every plan button
-    document.addEventListener('click', function (e) {
-      const el = e.target.closest('button, a, [role="button"]');
-      if (!el) return;
-      const txt = (el.textContent || '').trim();
-      if (!/select|activate|choose|start|upgrade|buy/i.test(txt)) return;
-
-      const planName = detectPlan(txt);
-      if (!planName) return;
-
-      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
-      if (activeName && planName.toLowerCase() === activeName.trim().toLowerCase() && /active/i.test(txt)) {
-        return;
-      }
-
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      goToPlanCheckout(planName);
-    }, true);
-
-    window.vpGetPlanPaymentUrl = getCheckoutUrl;
-    window.vpGoToPlanCheckout = goToPlanCheckout;
-  })();
-</script>
 <script id="vp-return-sync">
   (function () {
     async function checkReturnedCheckout() {
@@ -3784,6 +3686,95 @@ function setDepositAmount(val) {
     window.addEventListener('pageshow', function (e) {
       if (e.persisted) checkReturnedCheckout();
     });
+  })();
+</script>
+<script id="vp-plan-payment-links">
+  (function () {
+    const EDGE_CHECKOUT_URL = "https://mrrbhgnjuuvhlkijxvtf.supabase.co/functions/v1/create-plan-checkout";
+    const PLAN_NAMES = ["Starter", "Bronze", "Silver", "Gold", "Platinum", "Elite"];
+
+    function detectPlan(text) {
+      const t = String(text || '').toLowerCase();
+      return PLAN_NAMES.find((p) => t.includes(p.toLowerCase())) || '';
+    }
+
+    async function goToPlanCheckout(planName) {
+      const sb = window.vpSupabase;
+      const toast = typeof showToast === 'function' ? showToast : null;
+
+      if (!sb) {
+        if (toast) toast('Connection not ready. Please refresh.');
+        return;
+      }
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        if (toast) toast('Please sign in first to continue.');
+        return;
+      }
+
+      if (toast) toast('Opening ' + planName + ' checkout...');
+
+      try {
+        const res = await fetch(EDGE_CHECKOUT_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + session.access_token,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            planName,
+            payMethod: (window.state && window.state.payMethod === 'crypto') ? 'crypto' : 'bank'
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.checkout_url) {
+          if (toast) toast(data.error || 'Could not generate payment link.');
+          return;
+        }
+
+        try {
+          sessionStorage.setItem('vp_last_checkout', JSON.stringify({
+            planName,
+            reference: data.reference,
+            openedAt: Date.now()
+          }));
+        } catch (_) {}
+
+        window.location.href = data.checkout_url;
+      } catch (err) {
+        if (toast) toast('Network error. Please try again.');
+      }
+    }
+
+    ['activatePlan', 'selectPlan', 'choosePlan', 'startPlan', 'openPlan'].forEach(function (fn) {
+      window[fn] = function (planName) {
+        goToPlanCheckout(detectPlan(planName) || 'Starter');
+      };
+    });
+
+    document.addEventListener('click', function (e) {
+      const el = e.target.closest('button, a, [role="button"]');
+      if (!el) return;
+      const txt = (el.textContent || '').trim();
+      if (!/select|activate|choose|start|upgrade|buy/i.test(txt)) return;
+
+      const planName = detectPlan(txt);
+      if (!planName) return;
+
+      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
+      if (activeName && planName.toLowerCase() === activeName.trim().toLowerCase() && /active/i.test(txt)) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      goToPlanCheckout(planName);
+    }, true);
+
+    window.vpGoToPlanCheckout = goToPlanCheckout;
   })();
 </script>
 </body>

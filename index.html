@@ -1487,17 +1487,32 @@
     // =========================================================
     // DEPOSIT & WITHDRAW
     // =========================================================
-    function confirmDeposit() {
-      const amt = Number(document.getElementById('depositAmountInput').value);
+function confirmDeposit() {
+      const amt = Number(document.getElementById('depositAmountInput')?.value || 0);
       if (!amt || amt < 100) {
         showToast('Minimum deposit is ₦100');
         return;
       }
-      state.balanceNGN += amt;
-      renderBalances();
+      const url = "https://nowpayments.io/payment/?iid=4871342629&source=button";
+      const win = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        window.location.assign(url);
+      }
+      state.deposits = Array.isArray(state.deposits) ? state.deposits : [];
+      state.deposits.unshift({
+        id: 'dp_' + Date.now(),
+        amountNGN: amt,
+        provider: 'NOWPayments',
+        status: 'pending',
+        date: new Date().toLocaleString()
+      });
+      if (typeof saveState === 'function') saveState();
       closeModal('depositModal');
-      addNotification('deposit', 'Deposit Credited', `${formatNGN(amt)} has been added to your Veltrix Pay wallet.`);
-      showToast(`${formatNGN(amt)} deposited successfully!`);
+      addNotification('deposit', 'Deposit Pending', `${formatNGN(amt)} NOWPayments checkout opened — pending verification.`);
+      if (typeof showWithdrawalGraffiti === 'function') {
+        showWithdrawalGraffiti('Deposit opened — pending verification');
+      }
+      showToast('Complete payment in NOWPayments; balance updates after verification.');
     }
 
 

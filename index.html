@@ -977,9 +977,21 @@
           <label class="block text-[11px] text-slate-400 mb-1.5">Amount to withdraw (₦)</label>
           <input id="withdrawAmountInput" type="number" min="100" value="300" placeholder="Enter amount (₦)" class="w-full px-4 py-3 rounded-full bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
         </div>
+        
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1.5">4-Digit Transaction PIN</label>
+          <input id="withdrawPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full px-4 py-3 rounded-full bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
+        </div>
         <button type="button" onclick="confirmWithdrawal()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
           Request Withdrawal
         </button>
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-300">Withdrawal Status</span>
+            <span class="text-[10px] text-slate-500">Pending · Verified · Cancelled</span>
+          </div>
+          <div id="withdrawalHistoryList" class="max-h-36 overflow-y-auto space-y-1.5 text-xs"></div>
+        </div>
       </div>
     </div>
 
@@ -1140,7 +1152,7 @@
       if (!el) return;
       el.classList.remove('hidden');
       if (id === 'leaderboardModal') renderWeeklyTopEarners();
-      if (id === 'withdrawModal') {
+      if (id === 'withdrawModal') { renderWithdrawals();
         const bal = document.getElementById('withdrawModalBal');
         if (bal) bal.textContent = formatNGN(state.balanceNGN);
       }
@@ -1488,8 +1500,86 @@
       showToast(`${formatNGN(amt)} deposited successfully!`);
     }
 
-    function confirmWithdrawal() {
-      const amt = Number(document.getElementById('withdrawAmountInput').value);
+
+    function showWithdrawalGraffiti(message) {
+      let banner = document.getElementById('vpWithdrawalGraffiti');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'vpWithdrawalGraffiti';
+        banner.style.cssText = 'position:fixed;inset:0;z-index:99990;pointer-events:none;display:flex;align-items:center;justify-content:center;padding:20px;';
+        document.body.appendChild(banner);
+      }
+      banner.innerHTML = `
+        <div style="pointer-events:none;background:linear-gradient(135deg,#11111B,#1e1138);border:1px solid rgba(167,139,250,.5);box-shadow:0 20px 60px rgba(0,0,0,.65);border-radius:24px;padding:18px 22px;text-align:center;max-width:320px;transform:rotate(-2deg);">
+          <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c4b5fd;font-weight:800;margin-bottom:6px;">✦ VELTRIX RECEIPT ✦</div>
+          <div style="font-size:16px;font-weight:900;color:#fff;line-height:1.3;">${message}</div>
+        </div>
+      `;
+      banner.style.opacity = '1';
+      clearTimeout(window.__vpGraffitiTimer);
+      window.__vpGraffitiTimer = setTimeout(() => {
+        banner.style.transition = 'opacity .35s ease';
+        banner.style.opacity = '0';
+      }, 2600);
+    }
+
+    async function hashPin(pin) {
+      const salt = (state && state.userId) ? String(state.userId) : 'veltrix_pin_v1';
+      const data = new TextEncoder().encode(salt + ':' + pin);
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function renderWithdrawals() {
+      const box = document.getElementById('withdrawalHistoryList');
+      if (!box) return;
+      const list = Array.isArray(state.withdrawals) ? state.withdrawals : [];
+      if (!list.length) {
+        box.innerHTML = '<div class="text-slate-500 text-[11px] py-2 text-center">No withdrawals yet.</div>';
+        return;
+      }
+      const badgeMap = {
+        pending: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        verified: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        cancelled: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+      };
+      box.innerHTML = list.map(w => {
+        const st = (w.status || 'pending').toLowerCase();
+        const cls = badgeMap[st] || badgeMap.pending;
+        const label = st.charAt(0).toUpperCase() + st.slice(1);
+        return `<div class="flex items-center justify-between rounded-xl bg-midnight/90 border border-white/10 px-3 py-2">
+          <div>
+            <div class="font-bold text-white">${formatNGN(w.amountNGN)}</div>
+            <div class="text-[10px] text-slate-400">${w.date || 'Just now'}</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${cls}">${label}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function initSecurityComingSoon() {
+      document.querySelectorAll('input,button,label').forEach(el => {
+        const txt = (el.textContent || '').toLowerCase();
+        if (txt.includes('two-factor') || txt.includes('2fa')) {
+          const wrap = el.closest('div.flex,label') || el.parentElement;
+          const toggle = wrap && wrap.querySelector('input[type="checkbox"],button[role="switch"]');
+          if (toggle && !toggle.dataset.vp2faBound) {
+            toggle.dataset.vp2faBound = '1';
+            toggle.checked = false;
+            toggle.setAttribute('aria-disabled', 'true');
+            toggle.addEventListener('click', (e) => {
+              e.preventDefault();
+              toggle.checked = false;
+              showToast('Two-Factor Auth (2FA) is coming soon');
+            }, true);
+          }
+        }
+      });
+    }
+
+    async function confirmWithdrawal() {
+      const amt = Number(document.getElementById('withdrawAmountInput')?.value);
+      const pin = (document.getElementById('withdrawPinInput')?.value || '').trim();
       if (!amt || amt < 100) {
         showToast('Minimum withdrawal is ₦100');
         return;
@@ -1498,11 +1588,36 @@
         showToast('Insufficient wallet balance');
         return;
       }
+      if (!/^\d{4}$/.test(pin)) {
+        showToast('Enter your 4-digit transaction PIN');
+        return;
+      }
+      if (!state.pinHash) {
+        showToast('Set your 4-digit transaction PIN in Profile first');
+        return;
+      }
+      const enteredHash = await hashPin(pin);
+      if (enteredHash !== state.pinHash) {
+        showToast('Incorrect 4-digit transaction PIN');
+        return;
+      }
       state.balanceNGN -= amt;
+      state.withdrawals = Array.isArray(state.withdrawals) ? state.withdrawals : [];
+      state.withdrawals.unshift({
+        id: 'wd_' + Date.now(),
+        amountNGN: amt,
+        status: 'pending',
+        date: new Date().toLocaleString()
+      });
+      if (typeof saveState === 'function') saveState();
       renderBalances();
+      renderWithdrawals();
+      const pinEl = document.getElementById('withdrawPinInput');
+      if (pinEl) pinEl.value = '';
       closeModal('withdrawModal');
-      addNotification('withdrawal', 'Withdrawal Requested', `${formatNGN(amt)} payout request submitted to your bank.`);
-      showToast(`Withdrawal of ${formatNGN(amt)} requested!`);
+      addNotification('withdrawal', 'Withdrawal Pending', `${formatNGN(amt)} withdrawal submitted, pending verification.`);
+      showWithdrawalGraffiti('Withdraw submitted, pending verification');
+      showToast('Withdraw submitted, pending verification');
     }
 
     // =========================================================
@@ -1923,5 +2038,6 @@
     initVeltrixApp();
     document.addEventListener('DOMContentLoaded', initVeltrixApp);
   </script>
+<script>document.addEventListener("DOMContentLoaded", initSecurityComingSoon);</script>
 </body>
 </html>

@@ -3162,5 +3162,112 @@ function setDepositAmount(val) {
     window.vpCreatePendingDeposit = createPendingDeposit;
   })();
 </script>
+<script id="vp-withdrawals-db">
+  (function () {
+    async function loadPayoutAccountFromDB() {
+      const sb = window.vpSupabase;
+      if (!sb) return;
+      try {
+        const { data: sess } = await sb.auth.getSession();
+        const user = sess?.session?.user;
+        if (!user) return;
+
+        const { data } = await sb
+          .from('payout_accounts')
+          .select('bank_name, account_number, account_name')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!data) return;
+
+        const b = document.getElementById('payoutBank') || document.getElementById('bankName');
+        const n = document.getElementById('payoutAcctNum') || document.getElementById('accountNumber');
+        const a = document.getElementById('payoutAcctName') || document.getElementById('accountName');
+        if (b && data.bank_name) b.value = data.bank_name;
+        if (n && data.account_number) n.value = data.account_number;
+        if (a && data.account_name) a.value = data.account_name;
+      } catch (_) {}
+    }
+
+    async function savePayoutAccountToDB(bankName, accountNumber, accountName) {
+      const sb = window.vpSupabase;
+      const toast = typeof showToast === 'function' ? showToast : alert;
+      if (!sb) return { ok: false, error: 'Server unavailable' };
+
+      const { data: sess } = await sb.auth.getSession();
+      const user = sess?.session?.user;
+      if (!user) {
+        toast('Please sign in first');
+        return { ok: false, error: 'Not authenticated' };
+      }
+
+      const b = (bankName || document.getElementById('payoutBank')?.value || document.getElementById('bankName')?.value || '').trim();
+      const n = (accountNumber || document.getElementById('payoutAcctNum')?.value || document.getElementById('accountNumber')?.value || '').trim();
+      const a = (accountName || document.getElementById('payoutAcctName')?.value || document.getElementById('accountName')?.value || '').trim();
+
+      if (!b || !n || !a) {
+        toast('Fill in bank name, account number, and account name');
+        return { ok: false, error: 'Missing fields' };
+      }
+
+      const { error } = await sb.from('payout_accounts').upsert({
+        user_id: user.id,
+        bank_name: b,
+        account_number: n,
+        account_name: a,
+        updated_at: new Date().toISOString()
+      });
+
+      if (error) {
+        toast('Could not save bank details: ' + error.message);
+        return { ok: false, error: error.message };
+      }
+      toast('Payout bank details saved');
+      return { ok: true };
+    }
+
+    async function requestWithdrawalDB(amountNGN) {
+      const sb = window.vpSupabase;
+      const toast = typeof showToast === 'function' ? showToast : alert;
+      if (!sb) return { ok: false, error: 'Server unavailable' };
+
+      const amt = Number(amountNGN || 0);
+      if (!amt || amt <= 0) {
+        toast('Enter a valid withdrawal amount');
+        return { ok: false, error: 'Invalid amount' };
+      }
+
+      const { data, error } = await sb.rpc('request_withdrawal', {
+        p_amount_ngn: amt
+      });
+
+      if (error) {
+        toast('Withdrawal failed: ' + error.message);
+        return { ok: false, error: error.message };
+      }
+      if (!data || !data.ok) {
+        toast(data?.error || 'Could not submit withdrawal');
+        return data || { ok: false };
+      }
+
+      if (window.state) {
+        window.state.balanceNGN = Number(data.balance || 0);
+      }
+      if (typeof renderBalances === 'function') renderBalances();
+      if (typeof updateUserDisplays === 'function') updateUserDisplays();
+      toast('Withdrawal request submitted! Pending payout.');
+      return data;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(loadPayoutAccountFromDB, 500);
+    });
+    window.addEventListener('hashchange', loadPayoutAccountFromDB);
+
+    window.vpLoadPayoutAccountFromDB = loadPayoutAccountFromDB;
+    window.vpSavePayoutAccountToDB = savePayoutAccountToDB;
+    window.vpRequestWithdrawalDB = requestWithdrawalDB;
+  })();
+</script>
 </body>
 </html>

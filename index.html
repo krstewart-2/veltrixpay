@@ -2689,31 +2689,13 @@ function setDepositAmount(val) {
     });
   })();
 </script>
+
 <script id="vp-daily-return">
   (function () {
     const CLAIM_INTERVAL_MS = 24 * 60 * 60 * 1000;
-    const USD_TO_NGN = 1500; // Adjust to match your platform rate
-    const STORE_KEY = 'vp_daily_claims_v1';
-
-    function getAccountKey() {
-      const s = window.state || {};
-      const id = s.email || s.username || s.handle || localStorage.getItem('vp_active_handle') || 'default';
-      return String(id).trim().toLowerCase() || 'default';
-    }
-
-    function readClaims() {
-      try {
-        return JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function writeClaims(obj) {
-      try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(obj));
-      } catch (_) {}
-    }
+    const USD_TO_NGN = 1500;
+    let cachedRec = { last_claim_at: null, days_claimed: 0, plan_name: 'None', plan_days: 0 };
+    let busy = false;
 
     function getActivePlanObj() {
       const s = window.state || {};
@@ -2758,6 +2740,22 @@ function setDepositAmount(val) {
       return card;
     }
 
+    async function syncFromServer() {
+      if (!window.vpSupabase) return;
+      try {
+        const { data: sessionData } = await window.vpSupabase.auth.getSession();
+        const uid = sessionData?.session?.user?.id;
+        if (!uid) return;
+        const { data } = await window.vpSupabase
+          .from('daily_claims')
+          .select('plan_name, plan_days, days_claimed, last_claim_at')
+          .eq('user_id', uid)
+          .maybeSingle();
+        if (data) cachedRec = data;
+      } catch (_) {}
+      renderDailyReturnCard();
+    }
+
     function renderDailyReturnCard() {
       if (!ensureCard()) return;
       const titleEl = document.getElementById('vpDrTitle');
@@ -2773,76 +2771,94 @@ function setDepositAmount(val) {
         return;
       }
 
-      const store = readClaims();
-      const rec = store[getAccountKey()] || { lastClaimAt: 0, daysClaimed: 0 };
       const dailyNGN = Math.round(Number(plan.daily || 0) * USD_TO_NGN);
-      const elapsed = Date.now() - Number(rec.lastClaimAt || 0);
-      const canClaim = elapsed >= CLAIM_INTERVAL_MS;
+      const lastMs = cachedRec.last_claim_at ? Date.parse(cachedRec.last_claim_at) : 0;
+      const elapsed = Date.now() - lastMs;
+      const canClaim = !lastMs || elapsed >= CLAIM_INTERVAL_MS;
 
       titleEl.textContent = plan.name + ' · ₦' + dailyNGN.toLocaleString() + '/day';
-      if (canClaim) {
-        statusEl.textContent = 'Day ' + (Number(rec.daysClaimed || 0) + 1) + ' of ' + plan.days + ' · Ready to claim';
+      if (busy) {
+        statusEl.textContent = 'Verifying with server...';
+        btn.textContent = 'Claiming...';
+        btn.disabled = true;
+      } else if (canClaim) {
+        statusEl.textContent = 'Day ' + (Number(cachedRec.days_claimed || 0) + 1) + ' of ' + plan.days + ' · Ready to claim';
         btn.textContent = 'Claim ₦' + dailyNGN.toLocaleString();
         btn.disabled = false;
       } else {
         const left = CLAIM_INTERVAL_MS - elapsed;
-        statusEl.textContent = 'Day ' + Number(rec.daysClaimed || 0) + ' of ' + plan.days + ' · Next in ' + formatRemaining(left);
+        statusEl.textContent = 'Day ' + Number(cachedRec.days_claimed || 0) + ' of ' + plan.days + ' · Next in ' + formatRemaining(left);
         btn.textContent = 'Claimed';
         btn.disabled = true;
       }
     }
 
-    window.vpClaimDailyReturn = function () {
+    window.vpClaimDailyReturn = async function () {
       const toast = typeof showToast === 'function' ? showToast : alert;
       const plan = getActivePlanObj();
       if (!plan) {
         toast('Activate an earning plan first');
         return;
       }
-
-      const key = getAccountKey();
-      const store = readClaims();
-      const rec = store[key] || { lastClaimAt: 0, daysClaimed: 0 };
-      const elapsed = Date.now() - Number(rec.lastClaimAt || 0);
-
-      if (elapsed < CLAIM_INTERVAL_MS) {
-        toast('Already claimed today. Next claim in ' + formatRemaining(CLAIM_INTERVAL_MS - elapsed));
+      if (!window.vpSupabase) {
+        toast('Server connection unavailable');
         return;
       }
 
       const dailyNGN = Math.round(Number(plan.daily || 0) * USD_TO_NGN);
-      if (window.state) {
-        window.state.balanceNGN = Number(window.state.balanceNGN || 0) + dailyNGN;
-      }
-
-      rec.lastClaimAt = Date.now();
-      rec.daysClaimed = Number(rec.daysClaimed || 0) + 1;
-      store[key] = rec;
-
-      if (rec.daysClaimed >= Number(plan.days || 0)) {
-        if (window.state) window.state.activePlan = { name: 'None', days: 0 };
-        delete store[key];
-        toast('Plan completed! +₦' + dailyNGN.toLocaleString() + ' credited to your wallet.');
-      } else {
-        toast('+₦' + dailyNGN.toLocaleString() + ' daily return added to your wallet!');
-      }
-
-      writeClaims(store);
-      if (typeof saveState === 'function') saveState();
-      if (typeof renderBalances === 'function') renderBalances();
-      if (typeof updateUserDisplays === 'function') updateUserDisplays();
-      if (typeof renderPlans === 'function') renderPlans();
-      if (typeof addNotification === 'function') {
-        addNotification('plan', 'Daily Return Claimed', '₦' + dailyNGN.toLocaleString() + ' from ' + plan.name + ' plan added to your balance.');
-      }
+      busy = true;
       renderDailyReturnCard();
+
+      try {
+        const { data, error } = await window.vpSupabase.rpc('claim_daily_return', {
+          p_plan_name: plan.name,
+          p_plan_days: Number(plan.days || 0),
+          p_daily_ngn: dailyNGN
+        });
+
+        if (error) {
+          toast('Claim failed: ' + error.message);
+          return;
+        }
+        if (!data || !data.ok) {
+          if (data?.last_claim_at) cachedRec.last_claim_at = data.last_claim_at;
+          toast(data?.error === 'Cooldown active'
+            ? 'Already claimed today. Next claim in ' + formatRemaining((data.remaining_seconds || 0) * 1000)
+            : (data?.error || 'Could not claim right now'));
+          return;
+        }
+
+        cachedRec.last_claim_at = data.last_claim_at;
+        cachedRec.days_claimed = data.days_claimed;
+        cachedRec.plan_days = data.plan_days;
+
+        if (window.state) {
+          window.state.balanceNGN = Number(window.state.balanceNGN || 0) + Number(data.daily_ngn || dailyNGN);
+          if (data.completed) window.state.activePlan = { name: 'None', days: 0 };
+        }
+
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderBalances === 'function') renderBalances();
+        if (typeof updateUserDisplays === 'function') updateUserDisplays();
+        if (typeof renderPlans === 'function') renderPlans();
+        if (typeof addNotification === 'function') {
+          addNotification('plan', 'Daily Return Claimed', '₦' + dailyNGN.toLocaleString() + ' from ' + plan.name + ' plan added to your balance.');
+        }
+
+        toast(data.completed
+          ? 'Plan completed! +₦' + dailyNGN.toLocaleString() + ' credited.'
+          : '+₦' + dailyNGN.toLocaleString() + ' daily return added!');
+      } finally {
+        busy = false;
+        renderDailyReturnCard();
+      }
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-      renderDailyReturnCard();
+      syncFromServer();
       setInterval(renderDailyReturnCard, 1000);
     });
-    window.addEventListener('hashchange', renderDailyReturnCard);
+    window.addEventListener('hashchange', syncFromServer);
   })();
 </script>
 </body>

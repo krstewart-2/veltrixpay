@@ -2549,10 +2549,17 @@ function setDepositAmount(val) {
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     window.vpSupabase = sb;
 
-    function getPasswordInput(formId) {
+        function readField(formId, ids, fallbackSelector) {
       const form = document.getElementById(formId);
-      if (!form) return null;
-      return form.querySelector('input[type="password"]');
+      for (const id of ids) {
+        const el = document.getElementById(id) || (form && form.querySelector('#' + id));
+        if (el && typeof el.value === 'string' && el.value.trim() !== '') return el.value.trim();
+      }
+      if (form && fallbackSelector) {
+        const fb = form.querySelector(fallbackSelector);
+        if (fb && typeof fb.value === 'string') return fb.value.trim();
+      }
+      return '';
     }
 
     function applyUserToUI(user, fallbackMeta) {
@@ -2591,13 +2598,13 @@ function setDepositAmount(val) {
       const toast = typeof showToast === 'function' ? showToast : alert;
 
       if (mode === 'signup') {
-        const first = (document.getElementById('suFirstName')?.value || '').trim();
-        const last = (document.getElementById('suLastName')?.value || '').trim();
-        const rawUser = (document.getElementById('suUsername')?.value || '').trim();
-        const email = (document.getElementById('suEmail')?.value || '').trim().toLowerCase();
-        const phone = (document.getElementById('suPhone')?.value || '').trim();
-        const pwEl = getPasswordInput('signupForm');
-        const password = pwEl ? pwEl.value : '';
+        const first = readField('signupForm', ['suFirstName', 'signupFirstName', 'firstName']);
+        const last = readField('signupForm', ['suLastName', 'signupLastName', 'lastName']);
+        const rawUser = readField('signupForm', ['suUsername', 'signupUsername', 'username']);
+        const email = readField('signupForm', ['suEmail', 'signupEmail', 'email'], 'input[type="email"]').toLowerCase();
+        const phone = readField('signupForm', ['suPhone', 'signupPhone', 'phone'], 'input[type="tel"]');
+        const refInput = readField('signupForm', ['suRef', 'suReferrer', 'referrer', 'refInput']).replace(/^@+/, '').toLowerCase();
+        const password = readField('signupForm', ['suPassword', 'signupPassword', 'password'], 'input[type="password"]');
 
         if (!email || !password) {
           toast('Enter both email and password');
@@ -2613,7 +2620,7 @@ function setDepositAmount(val) {
           email,
           password,
           options: {
-            data: { first_name: first, last_name: last, username, phone }
+            data: { first_name: first, last_name: last, username, phone, referred_by: refInput || localStorage.getItem('vp_referred_by') || '' }
           }
         });
 
@@ -2638,9 +2645,8 @@ function setDepositAmount(val) {
         if (typeof animateWelcomeBonus === 'function') animateWelcomeBonus(300.00);
         toast('Account created! ₦300.00 welcome bonus credited.');
       } else {
-        const email = (document.getElementById('siUser')?.value || '').trim().toLowerCase();
-        const pwEl = getPasswordInput('signinForm');
-        const password = pwEl ? pwEl.value : '';
+        const email = readField('signinForm', ['siUser', 'siEmail', 'signinEmail', 'loginEmail'], 'input[type="email"], input[type="text"]').toLowerCase();
+        const password = readField('signinForm', ['siPassword', 'signinPassword', 'password'], 'input[type="password"]');
 
         if (!email || !email.includes('@')) {
           toast('Enter your registered email address');

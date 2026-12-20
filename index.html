@@ -2064,5 +2064,58 @@ function confirmDeposit(method = 'crypto') {
     document.addEventListener('DOMContentLoaded', initVeltrixApp);
   </script>
 <script>document.addEventListener("DOMContentLoaded", initSecurityComingSoon);</script>
+
+      <div id="vpReferralGuide" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3.5 mt-3 space-y-2 text-[11px] text-slate-200">
+        <div class="font-extrabold text-white text-xs">How Referrals Work</div>
+        <div class="space-y-1.5 leading-relaxed text-slate-300">
+          <div><strong class="text-white">1. Share your link:</strong> Send your personal Veltrix Pay link to friends.</div>
+          <div><strong class="text-white">2. Earn ₦500 per signup:</strong> When a referred user successfully signs up through your link, you get credited <strong class="text-emerald-300">₦500</strong>.</div>
+          <div><strong class="text-white">3. Earn 10% on their earnings:</strong> Once they deposit and start earning, you receive <strong class="text-violet-300">10%</strong> of their earnings.</div>
+        </div>
+        <button type="button" onclick="vpCopyReferralLink()" class="w-full mt-1 py-2.5 rounded-full brand-gradient text-white text-xs font-bold active:scale-95 transition">
+          Copy My Referral Link
+        </button>
+      </div>
+<script id="vp-ref-engine">
+  (function() {
+    const BASE = 'https://veltrixpay.github.io/veltrixpay/?ref=';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const incomingRef = params.get('ref');
+      if (incomingRef) {
+        localStorage.setItem('vp_referred_by', incomingRef.trim());
+      }
+    } catch (e) {}
+
+    window.vpGetReferralLink = function() {
+      const raw = (window.state && state.username) ? state.username : 'user';
+      const handle = String(raw).replace(/^@/, '').trim() || 'user';
+      return BASE + encodeURIComponent(handle);
+    };
+
+    window.vpCopyReferralLink = function() {
+      const link = window.vpGetReferralLink();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          if (typeof showToast === 'function') showToast('Referral link copied!');
+        }).catch(() => {
+          prompt('Copy your referral link:', link);
+        });
+      } else {
+        prompt('Copy your referral link:', link);
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+      ['refLink', 'referralLink', 'referralInput', 'myRefLink'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const link = window.vpGetReferralLink();
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = link;
+        else el.textContent = link;
+      });
+    });
+  })();
+</script>
 </body>
 </html>

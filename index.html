@@ -3727,5 +3727,13 @@ function setDepositAmount(val) {
     }, true);
   })();
 </script>
+<script id="vp-return-sync">
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState !== "visible") return;
+        if (typeof window.vpSyncBalanceFromDB === "function") window.vpSyncBalanceFromDB();
+        if (typeof window.vpSyncActivePlanFromDB === "function") window.vpSyncActivePlanFromDB();
+        if (typeof window.vpRefreshServerPlanAndLockUI === "function") window.vpRefreshServerPlanAndLockUI();
+      });
+    </script>
 </body>
 </html>

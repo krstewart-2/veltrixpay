@@ -3643,6 +3643,15 @@ function setDepositAmount(val) {
   })();
 </script>
 
+
+<script id="vp-return-sync">
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState !== "visible") return;
+        if (typeof window.vpSyncBalanceFromDB === "function") window.vpSyncBalanceFromDB();
+        if (typeof window.vpSyncActivePlanFromDB === "function") window.vpSyncActivePlanFromDB();
+        if (typeof window.vpRefreshServerPlanAndLockUI === "function") window.vpRefreshServerPlanAndLockUI();
+      });
+    </script>
 <script id="vp-plan-payment-links">
   (function () {
     const PLAN_PAYMENT_LINKS = {
@@ -3655,17 +3664,17 @@ function setDepositAmount(val) {
     };
     const FALLBACK_BANK_URL = "https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e";
     const CRYPTO_PAY_URL = "https://nowpayments.io/payment/?iid=4871342629&source=button";
+    const PLAN_NAMES = Object.keys(PLAN_PAYMENT_LINKS);
     const USD_TO_NGN = 1500;
 
-    function normalizePlanKey(name) {
-      const clean = String(name || '').replace(/^(?:Select|Activate)s+/i, '').trim().toLowerCase();
-      return Object.keys(PLAN_PAYMENT_LINKS).find((k) => k.toLowerCase() === clean) || '';
+    function detectPlan(text) {
+      const t = String(text || '').toLowerCase();
+      return PLAN_NAMES.find((p) => t.includes(p.toLowerCase())) || '';
     }
 
-    function getCheckoutUrl(planName, provider) {
-      if (provider === 'crypto') return CRYPTO_PAY_URL;
-      const key = normalizePlanKey(planName);
-      return (key && PLAN_PAYMENT_LINKS[key]) || FALLBACK_BANK_URL;
+    function getCheckoutUrl(planName) {
+      if (window.state && window.state.payMethod === 'crypto') return CRYPTO_PAY_URL;
+      return PLAN_PAYMENT_LINKS[planName] || FALLBACK_BANK_URL;
     }
 
     function getPlanPricing(planName) {
@@ -3676,64 +3685,70 @@ function setDepositAmount(val) {
       return { amountNGN, amountUSD };
     }
 
-    function redirectToCheckout(url) {
-      const win = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!win) {
-        window.location.href = url;
-      }
-    }
-
-    window.vpGetPlanPaymentUrl = getCheckoutUrl;
-
-    document.addEventListener('click', async function (e) {
-      const btn = e.target.closest('button');
-      if (!btn) return;
-      const txt = (btn.textContent || '').trim();
-      const match = txt.match(/^(?:Select|Activate)s+(.+)$/i);
-      if (!match) return;
-
-      const rawName = match[1].trim();
-      const key = normalizePlanKey(rawName) || rawName;
-      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
-      if (activeName && key.toLowerCase() === activeName.trim().toLowerCase()) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      const provider = (window.state && window.state.payMethod === 'crypto') ? 'crypto' : 'bank';
-      const pricing = getPlanPricing(key);
+    function goToPlanCheckout(planName) {
+      const url = getCheckoutUrl(planName);
+      const pricing = getPlanPricing(planName);
       const ref = 'VP-' + Date.now().toString(36).toUpperCase();
-      const url = getCheckoutUrl(key, provider);
 
       if (window.state) {
-        window.state.pendingPlan = { name: key, reference: ref, provider };
+        window.state.pendingPlan = { name: planName, reference: ref };
+      }
+
+      // Log pending deposit in the background (don't block mobile redirect)
+      if (typeof window.vpCreatePendingDeposit === 'function') {
+        try {
+          window.vpCreatePendingDeposit({
+            planName,
+            amountNGN: pricing.amountNGN,
+            amountUSD: pricing.amountUSD,
+            provider: (window.state && window.state.payMethod === 'crypto') ? 'NOWPayments' : 'IdentifyOrg',
+            reference: ref
+          });
+        } catch (_) {}
       }
 
       if (typeof showToast === 'function') {
-        showToast('Logging pending deposit for ' + key + '...');
+        showToast('Redirecting to ' + planName + ' checkout...');
       }
 
-      if (typeof window.vpCreatePendingDeposit === 'function') {
-        await window.vpCreatePendingDeposit({
-          planName: key,
-          amountNGN: pricing.amountNGN,
-          amountUSD: pricing.amountUSD,
-          provider: provider === 'crypto' ? 'NOWPayments' : 'IdentifyOrg',
-          reference: ref
-        });
+      // Small delay so the Supabase request fires before leaving the page
+      setTimeout(function () {
+        window.location.href = url;
+      }, 300);
+    }
+
+    // Neutralize any baseline global activation functions
+    ['activatePlan', 'selectPlan', 'choosePlan', 'startPlan', 'openPlan'].forEach(function (fn) {
+      window[fn] = function (planName) {
+        const key = detectPlan(planName) || 'Starter';
+        goToPlanCheckout(key);
+      };
+    });
+
+    // Capture-phase click interceptor for every plan button
+    document.addEventListener('click', function (e) {
+      const el = e.target.closest('button, a, [role="button"]');
+      if (!el) return;
+      const txt = (el.textContent || '').trim();
+      if (!/select|activate|choose|start|upgrade|buy/i.test(txt)) return;
+
+      const planName = detectPlan(txt);
+      if (!planName) return;
+
+      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
+      if (activeName && planName.toLowerCase() === activeName.trim().toLowerCase() && /active/i.test(txt)) {
+        return;
       }
 
-      redirectToCheckout(url);
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      goToPlanCheckout(planName);
     }, true);
+
+    window.vpGetPlanPaymentUrl = getCheckoutUrl;
+    window.vpGoToPlanCheckout = goToPlanCheckout;
   })();
 </script>
-<script id="vp-return-sync">
-      document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState !== "visible") return;
-        if (typeof window.vpSyncBalanceFromDB === "function") window.vpSyncBalanceFromDB();
-        if (typeof window.vpSyncActivePlanFromDB === "function") window.vpSyncActivePlanFromDB();
-        if (typeof window.vpRefreshServerPlanAndLockUI === "function") window.vpRefreshServerPlanAndLockUI();
-      });
-    </script>
 </body>
 </html>

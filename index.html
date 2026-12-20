@@ -2932,5 +2932,125 @@ function setDepositAmount(val) {
     };
   })();
 </script>
+<script id="vp-profiles-db">
+  (function () {
+    function cleanHandle(val) {
+      return String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, '')
+        .replace(/@.*$/, '')
+        .replace(/[^a-z0-9._-]/g, '');
+    }
+
+    async function loadProfileFromDB() {
+      const sb = window.vpSupabase;
+      if (!sb) return;
+      const { data: sess } = await sb.auth.getSession();
+      const user = sess?.session?.user;
+      if (!user) return;
+
+      const { data: prof } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const meta = user.user_metadata || {};
+      const email = prof?.email || user.email || '';
+      const first = prof?.first_name || meta.first_name || '';
+      const last = prof?.last_name || meta.last_name || '';
+      const phone = prof?.phone || meta.phone || '';
+      const username = cleanHandle(prof?.username || meta.username || first || email.split('@')[0]) || 'member';
+
+      if (!prof) {
+        await sb.from('profiles').upsert({
+          id: user.id,
+          email,
+          first_name: first,
+          last_name: last,
+          full_name: [first, last].filter(Boolean).join(' ').trim(),
+          username,
+          phone,
+          referred_by: cleanHandle(meta.referred_by || localStorage.getItem('vp_referred_by') || ''),
+          updated_at: new Date().toISOString()
+        });
+      }
+
+      if (window.state) {
+        window.state.email = email;
+        window.state.username = username;
+        window.state.handle = username;
+        window.state.loggedIn = true;
+      }
+      localStorage.setItem('vp_active_handle', username);
+
+      const pf = document.getElementById('profFirst');
+      const pl = document.getElementById('profLast');
+      const pe = document.getElementById('profEmail');
+      const pp = document.getElementById('profPhone');
+      if (pf) pf.value = first;
+      if (pl) pl.value = last;
+      if (pe) pe.value = email;
+      if (pp) pp.value = phone;
+
+      if (typeof updateUserDisplays === 'function') updateUserDisplays();
+    }
+
+    async function saveProfileToDB() {
+      const sb = window.vpSupabase;
+      const toast = typeof showToast === 'function' ? showToast : alert;
+      if (!sb) return;
+      const { data: sess } = await sb.auth.getSession();
+      const user = sess?.session?.user;
+      if (!user) return;
+
+      const first = (document.getElementById('profFirst')?.value || '').trim();
+      const last = (document.getElementById('profLast')?.value || '').trim();
+      const email = (document.getElementById('profEmail')?.value || user.email || '').trim().toLowerCase();
+      const phone = (document.getElementById('profPhone')?.value || '').trim();
+      const username = cleanHandle(window.state?.username || first || email.split('@')[0]) || 'member';
+
+      const { error } = await sb.from('profiles').upsert({
+        id: user.id,
+        email,
+        first_name: first,
+        last_name: last,
+        full_name: [first, last].filter(Boolean).join(' ').trim(),
+        username,
+        phone,
+        updated_at: new Date().toISOString()
+      });
+
+      if (error) {
+        toast('Could not save profile: ' + error.message);
+        return;
+      }
+      if (window.state) {
+        window.state.username = username;
+        window.state.handle = username;
+        window.state.email = email;
+      }
+      localStorage.setItem('vp_active_handle', username);
+      if (typeof updateUserDisplays === 'function') updateUserDisplays();
+      toast('Profile saved to your account');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(loadProfileFromDB, 250);
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (/save profile/i.test(btn.textContent || '')) {
+          e.preventDefault();
+          saveProfileToDB();
+        }
+      });
+    });
+
+    window.vpLoadProfileFromDB = loadProfileFromDB;
+    window.vpSaveProfileToDB = saveProfileToDB;
+  })();
+</script>
 </body>
 </html>

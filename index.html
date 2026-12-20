@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
+<script id="vp-2fa-head-shim">
+    window.initSecurityComingSoon = window.initSecurityComingSoon || function () {};
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Veltrix Pay — Short Cycles &amp; Digital Momentum</title>
@@ -2369,6 +2372,10 @@ function setDepositAmount(val) {
   })();
 </script>
 
+
+<script id="vp-2fa-shim">
+  window.initSecurityComingSoon = window.initSecurityComingSoon || function () {};
+</script>
 <script id="vp-ref-link-fix">
   (function () {
     const UNLOCK_TARGET_NGN = 50000;

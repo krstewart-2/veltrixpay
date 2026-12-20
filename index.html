@@ -3371,5 +3371,171 @@ function setDepositAmount(val) {
     window.vpAdminProcessWithdrawal = processWithdrawal;
   })();
 </script>
+<script id="vp-admin-panel">
+  (function () {
+    const USD_TO_NGN = 1500;
+    let adminData = { deposits: [], withdrawals: [] };
+
+    function getPlanMeta(planName) {
+      const list = Array.isArray(window.PLANS) ? window.PLANS : [];
+      const found = list.find((p) => String(p.name).toLowerCase() === String(planName || '').toLowerCase());
+      return {
+        days: Number(found?.days || 30),
+        dailyNGN: Math.round(Number(found?.daily || 0) * USD_TO_NGN)
+      };
+    }
+
+    function ensureUI() {
+      if (document.getElementById('vpAdminFab')) return;
+
+      const fab = document.createElement('button');
+      fab.id = 'vpAdminFab';
+      fab.type = 'button';
+      fab.textContent = 'Admin';
+      fab.className = 'hidden fixed bottom-24 right-4 z-[90] px-4 py-2 rounded-full bg-red-600 text-white text-xs font-bold shadow-lg border border-white/20';
+      fab.onclick = function () {
+        document.getElementById('vpAdminModal').classList.remove('hidden');
+        refreshAdminQueues();
+      };
+      document.body.appendChild(fab);
+
+      const modal = document.createElement('div');
+      modal.id = 'vpAdminModal';
+      modal.className = 'hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
+      modal.innerHTML = `
+        <div class="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl bg-[#0d1020] border border-white/15 p-4 text-white">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="text-sm font-bold">Admin Approvals</div>
+              <div class="text-[11px] text-slate-400">Live Supabase queues</div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="vpAdminRefreshBtn" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold">Refresh</button>
+              <button type="button" id="vpAdminCloseBtn" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold">Close</button>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <div class="text-xs font-bold text-emerald-300 mb-2">Pending Deposits</div>
+            <div id="vpAdminDepositsList" class="space-y-2 text-xs text-slate-300">Loading...</div>
+          </div>
+
+          <div class="mt-5">
+            <div class="text-xs font-bold text-amber-300 mb-2">Pending Withdrawals</div>
+            <div id="vpAdminWithdrawalsList" class="space-y-2 text-xs text-slate-300">Loading...</div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById('vpAdminCloseBtn').onclick = () => modal.classList.add('hidden');
+      document.getElementById('vpAdminRefreshBtn').onclick = refreshAdminQueues;
+    }
+
+    function renderQueues() {
+      const depEl = document.getElementById('vpAdminDepositsList');
+      const wdEl = document.getElementById('vpAdminWithdrawalsList');
+      if (!depEl || !wdEl) return;
+
+      if (!adminData.deposits.length) {
+        depEl.innerHTML = '<div class="text-slate-500 text-[11px]">No pending deposits.</div>';
+      } else {
+        depEl.innerHTML = adminData.deposits.map((d) => `
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+            <div class="flex justify-between font-bold text-white">
+              <span>${d.plan_name}</span>
+              <span>₦${Number(d.amount_ngn || 0).toLocaleString()}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${d.provider || 'Bank'} · Ref: ${d.reference || 'N/A'}</div>
+            <div class="flex gap-2 mt-2.5">
+              <button type="button" data-dep-id="${d.id}" data-plan="${d.plan_name}" class="vp-verify-dep px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold">Verify & Activate</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (!adminData.withdrawals.length) {
+        wdEl.innerHTML = '<div class="text-slate-500 text-[11px]">No pending withdrawals.</div>';
+      } else {
+        wdEl.innerHTML = adminData.withdrawals.map((w) => `
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+            <div class="flex justify-between font-bold text-white">
+              <span>${w.bank_name}</span>
+              <span>₦${Number(w.amount_ngn || 0).toLocaleString()}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${w.account_number} · ${w.account_name}</div>
+            <div class="flex gap-2 mt-2.5">
+              <button type="button" data-wd-id="${w.id}" data-action="paid" class="vp-proc-wd px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold">Mark Paid</button>
+              <button type="button" data-wd-id="${w.id}" data-action="rejected" class="vp-proc-wd px-3 py-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold">Reject & Refund</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      depEl.querySelectorAll('.vp-verify-dep').forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute('data-dep-id');
+          const plan = btn.getAttribute('data-plan');
+          const meta = getPlanMeta(plan);
+          btn.disabled = true;
+          btn.textContent = 'Verifying...';
+          const res = await window.vpAdminVerifyDeposit(id, meta.days, meta.dailyNGN);
+          const toast = typeof showToast === 'function' ? showToast : alert;
+          if (!res?.ok) {
+            toast('Verify failed: ' + (res?.error || 'Unknown error'));
+          } else {
+            toast('Deposit verified & plan activated!');
+            if (typeof window.vpSyncBalanceFromDB === 'function') window.vpSyncBalanceFromDB();
+            if (typeof window.vpSyncActivePlanFromDB === 'function') window.vpSyncActivePlanFromDB();
+          }
+          refreshAdminQueues();
+        };
+      });
+
+      wdEl.querySelectorAll('.vp-proc-wd').forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute('data-wd-id');
+          const action = btn.getAttribute('data-action');
+          btn.disabled = true;
+          const res = await window.vpAdminProcessWithdrawal(id, action);
+          const toast = typeof showToast === 'function' ? showToast : alert;
+          if (!res?.ok) {
+            toast('Action failed: ' + (res?.error || 'Unknown error'));
+          } else {
+            toast(action === 'paid' ? 'Withdrawal marked paid.' : 'Withdrawal rejected & refunded.');
+            if (typeof window.vpSyncBalanceFromDB === 'function') window.vpSyncBalanceFromDB();
+          }
+          refreshAdminQueues();
+        };
+      });
+    }
+
+    async function refreshAdminQueues() {
+      const sb = window.vpSupabase;
+      if (!sb) return;
+      const [{ data: deps }, { data: wds }] = await Promise.all([
+        sb.from('deposits').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+        sb.from('withdrawals').select('*').eq('status', 'pending').order('created_at', { ascending: false })
+      ]);
+      adminData.deposits = Array.isArray(deps) ? deps : [];
+      adminData.withdrawals = Array.isArray(wds) ? wds : [];
+      renderQueues();
+    }
+
+    async function initAdminFab() {
+      ensureUI();
+      if (typeof window.vpCheckIsAdmin !== 'function') return;
+      const ok = await window.vpCheckIsAdmin();
+      const fab = document.getElementById('vpAdminFab');
+      if (fab) fab.classList.toggle('hidden', !ok);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(initAdminFab, 900);
+    });
+    window.addEventListener('hashchange', initAdminFab);
+    window.vpRefreshAdminQueues = refreshAdminQueues;
+  })();
+</script>
 </body>
 </html>

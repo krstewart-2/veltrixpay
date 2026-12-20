@@ -1468,11 +1468,24 @@
     // DEPOSIT & WITHDRAW
     // =========================================================
     function confirmDeposit() {
-      const amt = Number(document.getElementById('depositAmountInput').value);
-      if (!amt || amt < 100) {
-        showToast('Minimum deposit is ₦100');
-        return;
-      }
+    const input = document.getElementById("depositAmountInput");
+    const amount = Number(input ? input.value : 0);
+    if (!Number.isFinite(amount) || amount < 100) {
+      if (typeof showToast === "function") showToast("Enter at least ₦100.");
+      return;
+    }
+    const ref = "VP-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    if (Array.isArray(state.notifications)) {
+      state.notifications.unshift({
+        title: "Deposit Pending Verification",
+        body: "₦" + amount.toLocaleString("en-NG", { minimumFractionDigits: 2 }) + " (" + ref + ") awaiting confirmation.",
+        unread: true
+      });
+    }
+    if (typeof renderNotifications === "function") renderNotifications();
+    if (typeof closeModal === "function") closeModal("depositModal");
+    if (typeof showToast === "function") showToast("Pending deposit logged (" + ref + "). Balance unchanged until verified.");
+  }
       state.balanceNGN += amt;
       renderBalances();
       closeModal('depositModal');

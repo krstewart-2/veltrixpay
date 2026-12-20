@@ -3052,5 +3052,41 @@ function setDepositAmount(val) {
     window.vpSaveProfileToDB = saveProfileToDB;
   })();
 </script>
+<script id="vp-balance-db">
+  (function () {
+    async function syncBalanceFromDB() {
+      const sb = window.vpSupabase;
+      if (!sb) return;
+      try {
+        const { data: sess } = await sb.auth.getSession();
+        const user = sess?.session?.user;
+        if (!user) return;
+
+        const { data: prof, error } = await sb
+          .from('profiles')
+          .select('balance, total_deposited_ngn, total_withdrawn_ngn')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (error || !prof) return;
+
+        if (window.state) {
+          window.state.balanceNGN = Number(prof.balance || 0);
+          window.state.totalDepositedNGN = Number(prof.total_deposited_ngn || 0);
+          window.state.totalWithdrawnNGN = Number(prof.total_withdrawn_ngn || 0);
+        }
+        if (typeof renderBalances === 'function') renderBalances();
+        if (typeof updateUserDisplays === 'function') updateUserDisplays();
+      } catch (_) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(syncBalanceFromDB, 350);
+    });
+    window.addEventListener('hashchange', syncBalanceFromDB);
+
+    window.vpSyncBalanceFromDB = syncBalanceFromDB;
+  })();
+</script>
 </body>
 </html>

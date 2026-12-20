@@ -3644,14 +3644,7 @@ function setDepositAmount(val) {
 </script>
 
 
-<script id="vp-return-sync">
-      document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState !== "visible") return;
-        if (typeof window.vpSyncBalanceFromDB === "function") window.vpSyncBalanceFromDB();
-        if (typeof window.vpSyncActivePlanFromDB === "function") window.vpSyncActivePlanFromDB();
-        if (typeof window.vpRefreshServerPlanAndLockUI === "function") window.vpRefreshServerPlanAndLockUI();
-      });
-    </script>
+
 <script id="vp-plan-payment-links">
   (function () {
     const PLAN_PAYMENT_LINKS = {
@@ -3692,6 +3685,7 @@ function setDepositAmount(val) {
 
       if (window.state) {
         window.state.pendingPlan = { name: planName, reference: ref };
+      try { sessionStorage.setItem('vp_last_checkout', JSON.stringify({ planName: planName, reference: ref, openedAt: Date.now() })); } catch (_) {}
       }
 
       // Log pending deposit in the background (don't block mobile redirect)
@@ -3708,7 +3702,7 @@ function setDepositAmount(val) {
       }
 
       if (typeof showToast === 'function') {
-        showToast('Redirecting to ' + planName + ' checkout...');
+        showToast('Opening ' + planName + ' checkout...');
       }
 
       // Small delay so the Supabase request fires before leaving the page
@@ -3748,6 +3742,48 @@ function setDepositAmount(val) {
 
     window.vpGetPlanPaymentUrl = getCheckoutUrl;
     window.vpGoToPlanCheckout = goToPlanCheckout;
+  })();
+</script>
+<script id="vp-return-sync">
+  (function () {
+    async function checkReturnedCheckout() {
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem('vp_last_checkout') || 'null'); } catch (_) {}
+      if (!saved || !saved.reference) return;
+
+      const sb = window.vpSupabase;
+      if (!sb) return;
+      const toast = typeof showToast === 'function' ? showToast : null;
+
+      try {
+        const { data: dep } = await sb
+          .from('deposits')
+          .select('status, plan_name')
+          .eq('reference', saved.reference)
+          .maybeSingle();
+
+        if (dep && dep.status === 'verified') {
+          if (toast) toast('Payment verified! Your ' + (dep.plan_name || saved.planName) + ' plan is now active.');
+          sessionStorage.removeItem('vp_last_checkout');
+        } else if (dep && dep.status === 'rejected') {
+          if (toast) toast('Your ' + (dep.plan_name || saved.planName) + ' payment was not verified. Contact support if you paid.');
+          sessionStorage.removeItem('vp_last_checkout');
+        } else {
+          if (toast) toast('Back from ' + (saved.planName || 'plan') + ' checkout. If you paid, it is awaiting admin verification.');
+        }
+      } catch (_) {}
+
+      if (typeof window.vpSyncBalanceFromDB === 'function') window.vpSyncBalanceFromDB();
+      if (typeof window.vpSyncActivePlanFromDB === 'function') window.vpSyncActivePlanFromDB();
+      if (typeof window.vpRefreshServerPlanAndLockUI === 'function') window.vpRefreshServerPlanAndLockUI();
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checkReturnedCheckout();
+    });
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) checkReturnedCheckout();
+    });
   })();
 </script>
 </body>

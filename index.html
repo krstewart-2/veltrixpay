@@ -937,37 +937,40 @@
     </div>
 
     <!-- Deposit Modal -->
-    <div id="depositModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
-      <div class="w-full rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between">
+    <div id="depositModal" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-4 overflow-hidden">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-white">Deposit Funds</h3>
-            <p class="text-[10px] text-slate-400">Fund your Naira wallet instantly</p>
+            <h3 class="text-base font-extrabold text-white leading-tight">Deposit Funds</h3>
+            <p class="text-[11px] text-slate-400">Fund your Veltrix Pay wallet</p>
           </div>
-          <button type="button" onclick="closeModal('depositModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+          <button type="button" onclick="closeModal('depositModal')" class="w-8 h-8 shrink-0 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
         </div>
+
         <div>
           <label class="block text-[11px] text-slate-400 mb-1.5">Amount (₦)</label>
-          <input id="depositAmountInput" type="number" min="100" step="100" value="5000" placeholder="Enter amount (₦)" class="w-full px-4 py-3 rounded-full bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
+          <input id="depositAmountInput" type="number" min="1000" value="5000" class="w-full px-4 py-2.5 rounded-2xl bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button type="button" onclick="setDepositAmount(1000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦1k</button>
+            <button type="button" onclick="setDepositAmount(3000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦3k</button>
+            <button type="button" onclick="setDepositAmount(5000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦5k</button>
+            <button type="button" onclick="setDepositAmount(15000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦15k</button>
+          </div>
         </div>
-        <div class="grid grid-cols-4 gap-2">
-          <button type="button" onclick="document.getElementById('depositAmountInput').value=1000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦1,000</button>
-          <button type="button" onclick="document.getElementById('depositAmountInput').value=3000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦3,000</button>
-          <button type="button" onclick="document.getElementById('depositAmountInput').value=5000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦5,000</button>
-          <button type="button" onclick="document.getElementById('depositAmountInput').value=15000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦15,000</button>
-        </div>
+
         <div id="vpFixed5Note" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3 text-[11px] text-violet-200 leading-relaxed">
-          <div class="font-bold text-white mb-0.5">Choose Deposit Method</div>
-          Pay <strong>$5 (Crypto)</strong> via NOWPayments or <strong>₦3,000 (Bank Card / Transfer)</strong> via IdentifyOrg. Balance updates after verification.
+          <div class="font-bold text-white mb-0.5">Fixed Checkout Options</div>
+          Pay <strong class="text-white">$5 (Crypto)</strong> via NOWPayments or <strong class="text-white">₦3,000 (Bank Card / Transfer)</strong> via IdentifyOrg. Balance is credited after verification.
         </div>
-        Complete the <strong>$5 crypto payment</strong> on NOWPayments. Your wallet balance is credited after verification.
+
+        <div class="space-y-2.5">
+          <button type="button" onclick="confirmDeposit('crypto')" class="w-full py-3 px-4 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+            Pay $5 with Crypto (NOWPayments)
+          </button>
+          <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+            Pay ₦3,000 via Bank Card / Transfer
+          </button>
         </div>
-        <button type="button" onclick="confirmDeposit('crypto')" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
-          Pay $5 with Crypto (NOWPayments)
-        </button>
-        <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition">
-          Pay ₦3,000 via Bank Card / Transfer
-        </button>
       </div>
     </div>
 
@@ -1496,7 +1499,12 @@
     // =========================================================
     // DEPOSIT & WITHDRAW
     // =========================================================
-function confirmDeposit(method = 'crypto') {
+function setDepositAmount(val) {
+      const el = document.getElementById('depositAmountInput');
+      if (el) el.value = val;
+    }
+
+    function confirmDeposit(method = 'crypto') {
       const isBank = method === 'bank';
       const url = isBank ? "https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e" : "https://nowpayments.io/payment/?iid=4871342629&source=button";
       const provider = isBank ? 'IdentifyOrg' : 'NOWPayments';

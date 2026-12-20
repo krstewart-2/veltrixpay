@@ -3642,5 +3642,67 @@ function setDepositAmount(val) {
     window.vpRefreshServerPlanAndLockUI = refreshServerPlanAndLockUI;
   })();
 </script>
+<script id="vp-plan-payment-links">
+  (function () {
+    const BANK_PAY_URL = 'https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e';
+    const CRYPTO_PAY_URL = 'https://nowpayments.io/payment/?iid=4871342629&source=button';
+    const USD_TO_NGN = 1500;
+
+    function getPlanPricing(planName) {
+      const list = Array.isArray(window.PLANS) ? window.PLANS : [];
+      const found = list.find((p) => String(p.name).toLowerCase() === String(planName || '').toLowerCase());
+      const amountNGN = Number(found?.priceNGN || found?.ngn || (found?.price ? found.price * USD_TO_NGN : 0) || 0);
+      const amountUSD = Number(found?.price || (amountNGN ? amountNGN / USD_TO_NGN : 0) || 0);
+      return { amountNGN, amountUSD };
+    }
+
+    function redirectToCheckout(planName, provider) {
+      const url = provider === 'crypto' ? CRYPTO_PAY_URL : BANK_PAY_URL;
+      const win = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        window.location.href = url;
+      }
+    }
+
+    document.addEventListener('click', async function (e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const txt = (btn.textContent || '').trim();
+      const match = txt.match(/^(?:Select|Activate)s+(.+)$/i);
+      if (!match) return;
+
+      const planName = match[1].trim();
+      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
+      if (activeName && planName.toLowerCase() === activeName.toLowerCase()) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const provider = (window.state && window.state.payMethod === 'crypto') ? 'crypto' : 'bank';
+      const pricing = getPlanPricing(planName);
+      const ref = 'VP-' + Date.now().toString(36).toUpperCase();
+
+      if (window.state) {
+        window.state.pendingPlan = { name: planName, reference: ref, provider };
+      }
+
+      if (typeof showToast === 'function') {
+        showToast('Logging pending deposit for ' + planName + '...');
+      }
+
+      if (typeof window.vpCreatePendingDeposit === 'function') {
+        await window.vpCreatePendingDeposit({
+          planName,
+          amountNGN: pricing.amountNGN,
+          amountUSD: pricing.amountUSD,
+          provider: provider === 'crypto' ? 'NOWPayments' : 'IdentifyOrg',
+          reference: ref
+        });
+      }
+
+      redirectToCheckout(planName, provider);
+    }, true);
+  })();
+</script>
 </body>
 </html>

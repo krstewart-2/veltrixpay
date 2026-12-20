@@ -3533,7 +3533,14 @@ function setDepositAmount(val) {
     document.addEventListener('DOMContentLoaded', function () {
       setTimeout(initAdminFab, 900);
     });
-    window.addEventListener('hashchange', initAdminFab);
+    window.addEventListener("hashchange", initAdminFab);
+    if (window.vpSupabase && window.vpSupabase.auth && window.vpSupabase.auth.onAuthStateChange) {
+      window.vpSupabase.auth.onAuthStateChange(function () {
+        const fab = document.getElementById("vpAdminFab");
+        if (fab) fab.classList.add("hidden");
+        setTimeout(initAdminFab, 300);
+      });
+    }
     window.vpRefreshAdminQueues = refreshAdminQueues;
   })();
 </script>

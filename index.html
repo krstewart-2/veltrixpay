@@ -2400,5 +2400,116 @@ function setDepositAmount(val) {
     window.addEventListener('hashchange', syncReferralGateUI);
   })();
 </script>
+<script id="vp-profile-payout-security-persist">
+  (function () {
+    const STORAGE_KEY = 'vp_user_prefs_v1';
+
+    function getAccountKey() {
+      const s = window.state || {};
+      const id = s.email || s.handle || s.username || localStorage.getItem('vp_active_handle') || 'default';
+      return String(id).trim().toLowerCase() || 'default';
+    }
+
+    function readStore() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function writeStore(obj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+      } catch (_) {}
+    }
+
+    function collectFields(selector) {
+      const out = {};
+      document.querySelectorAll(selector).forEach((el) => {
+        const key = el.id || el.name || el.dataset.persistKey;
+        if (!key) return;
+        if (el.type === 'checkbox') out[key] = !!el.checked;
+        else out[key] = el.value;
+      });
+      return out;
+    }
+
+    function applyFields(data) {
+      if (!data || typeof data !== 'object') return;
+      Object.entries(data).forEach(([key, val]) => {
+        const el = document.getElementById(key) || document.querySelector('[name="' + key + '"]');
+        if (!el) return;
+        if (el.type === 'checkbox') el.checked = !!val;
+        else if (val !== undefined && val !== null) el.value = val;
+      });
+    }
+
+    function savePrefs() {
+      const store = readStore();
+      const acct = getAccountKey();
+      const prev = store[acct] || {};
+      const s = window.state || {};
+
+      store[acct] = {
+        profile: Object.assign({}, prev.profile, collectFields('#ptab-profile input, #ptab-profile select, #ptab-profile textarea')),
+        payout: Object.assign({}, prev.payout, collectFields('#ptab-payout input, #ptab-payout select, #withdrawModal input, #withdrawModal select')),
+        security: Object.assign({}, prev.security, collectFields('#ptab-security input, #ptab-security select')),
+        pinHash: s.pinHash || prev.pinHash || '',
+        handle: s.handle || prev.handle || ''
+      };
+      writeStore(store);
+      if (store[acct].handle) localStorage.setItem('vp_active_handle', store[acct].handle);
+    }
+
+    function restorePrefs() {
+      const store = readStore();
+      const acct = getAccountKey();
+      const entry = store[acct];
+      if (!entry) return;
+
+      if (window.state && entry.pinHash && !window.state.pinHash) {
+        window.state.pinHash = entry.pinHash;
+      }
+      if (window.state && entry.handle && !window.state.handle) {
+        window.state.handle = entry.handle;
+      }
+
+      applyFields(entry.profile);
+      applyFields(entry.payout);
+      applyFields(entry.security);
+    }
+
+    // Wrap saveState if present so every state save also persists prefs
+    if (typeof window.saveState === 'function' && !window.saveState._vpWrapped) {
+      const origSave = window.saveState;
+      window.saveState = function () {
+        const res = origSave.apply(this, arguments);
+        savePrefs();
+        return res;
+      };
+      window.saveState._vpWrapped = true;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      restorePrefs();
+      document.addEventListener('change', function (e) {
+        if (e.target && e.target.closest('#ptab-profile, #ptab-payout, #ptab-security, #withdrawModal')) {
+          savePrefs();
+        }
+      });
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.closest('#ptab-profile, #ptab-payout, #ptab-security, #withdrawModal')) {
+          setTimeout(savePrefs, 50);
+        }
+      });
+    });
+
+    window.vpSaveProfilePrefs = savePrefs;
+    window.vpRestoreProfilePrefs = restorePrefs;
+  })();
+</script>
 </body>
 </html>

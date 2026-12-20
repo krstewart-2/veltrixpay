@@ -3326,5 +3326,50 @@ function setDepositAmount(val) {
     window.vpSyncReferralsFromDB = syncReferralsFromDB;
   })();
 </script>
+<script id="vp-admin-db">
+  (function () {
+    async function checkIsAdmin() {
+      const sb = window.vpSupabase;
+      if (!sb) return false;
+      try {
+        const { data, error } = await sb.rpc('is_vp_admin');
+        if (error) return false;
+        window.vpIsAdmin = Boolean(data);
+        return window.vpIsAdmin;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function verifyDeposit(depositId, planDays, dailyNGN) {
+      const sb = window.vpSupabase;
+      if (!sb) return { ok: false, error: 'Server unavailable' };
+      const { data, error } = await sb.rpc('admin_verify_deposit', {
+        p_deposit_id: depositId,
+        p_plan_days: Number(planDays || 30),
+        p_daily_ngn: Number(dailyNGN || 0)
+      });
+      return error ? { ok: false, error: error.message } : data;
+    }
+
+    async function processWithdrawal(withdrawalId, action) {
+      const sb = window.vpSupabase;
+      if (!sb) return { ok: false, error: 'Server unavailable' };
+      const { data, error } = await sb.rpc('admin_process_withdrawal', {
+        p_withdrawal_id: withdrawalId,
+        p_action: action
+      });
+      return error ? { ok: false, error: error.message } : data;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(checkIsAdmin, 700);
+    });
+
+    window.vpCheckIsAdmin = checkIsAdmin;
+    window.vpAdminVerifyDeposit = verifyDeposit;
+    window.vpAdminProcessWithdrawal = processWithdrawal;
+  })();
+</script>
 </body>
 </html>

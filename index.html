@@ -2862,5 +2862,44 @@ function setDepositAmount(val) {
     window.addEventListener('hashchange', syncFromServer);
   })();
 </script>
+<script id="vp-fix-user-badge">
+  (function () {
+    function syncRealHandle() {
+      const s = window.state || {};
+      const current = String(s.username || '').replace(/^@+/, '').trim().toLowerCase();
+      if (current && current !== 'user' && current !== 'member') return;
+
+      const email =
+        s.email ||
+        (document.getElementById('profEmail')?.value || '').trim();
+      const first =
+        (document.getElementById('profFirst')?.value || '').trim();
+      const saved = (localStorage.getItem('vp_active_handle') || '').replace(/^@+/, '').trim().toLowerCase();
+
+      const candidate =
+        (saved && saved !== 'user' && saved !== 'member' ? saved : '') ||
+        (first ? first.toLowerCase() : '') ||
+        (email && email.includes('@') ? email.split('@')[0].toLowerCase() : '');
+
+      if (!candidate) return;
+      if (window.state) {
+        window.state.username = candidate;
+        window.state.handle = candidate;
+      }
+      localStorage.setItem('vp_active_handle', candidate);
+      if (typeof updateUserDisplays === 'function') updateUserDisplays();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      syncRealHandle();
+      setTimeout(syncRealHandle, 400);
+      setTimeout(syncRealHandle, 1200);
+    });
+    window.addEventListener('hashchange', syncRealHandle);
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('button')) setTimeout(syncRealHandle, 150);
+    });
+  })();
+</script>
 </body>
 </html>

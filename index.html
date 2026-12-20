@@ -2689,5 +2689,161 @@ function setDepositAmount(val) {
     });
   })();
 </script>
+<script id="vp-daily-return">
+  (function () {
+    const CLAIM_INTERVAL_MS = 24 * 60 * 60 * 1000;
+    const USD_TO_NGN = 1500; // Adjust to match your platform rate
+    const STORE_KEY = 'vp_daily_claims_v1';
+
+    function getAccountKey() {
+      const s = window.state || {};
+      const id = s.email || s.username || s.handle || localStorage.getItem('vp_active_handle') || 'default';
+      return String(id).trim().toLowerCase() || 'default';
+    }
+
+    function readClaims() {
+      try {
+        return JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function writeClaims(obj) {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(obj));
+      } catch (_) {}
+    }
+
+    function getActivePlanObj() {
+      const s = window.state || {};
+      const name = s.activePlan?.name || 'None';
+      if (!name || name === 'None') return null;
+      const list = Array.isArray(window.PLANS) ? window.PLANS : [];
+      return list.find((p) => p.name === name) || null;
+    }
+
+    function formatRemaining(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's';
+    }
+
+    function ensureCard() {
+      if (document.getElementById('vpDailyReturnCard')) return document.getElementById('vpDailyReturnCard');
+      const anchor =
+        document.getElementById('balanceDisplay')?.closest('.rounded-2xl, .rounded-3xl, section, div') ||
+        document.getElementById('topEarnersPreview')?.closest('.rounded-2xl, .rounded-3xl, section, div');
+      if (!anchor || !anchor.parentElement) return null;
+
+      const card = document.createElement('div');
+      card.id = 'vpDailyReturnCard';
+      card.className = 'mt-4 rounded-2xl bg-midnight/90 border border-white/10 p-4 flex items-center justify-between gap-3';
+      card.innerHTML = `
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-white" id="vpDrTitle">Daily Return</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="vpDrStatus">No active plan yet</div>
+        </div>
+        <button
+          type="button"
+          id="vpDrClaimBtn"
+          onclick="window.vpClaimDailyReturn()"
+          class="px-4 py-2 rounded-full text-xs font-bold brand-gradient text-white shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          disabled
+        >Claim</button>
+      `;
+      anchor.parentElement.insertBefore(card, anchor.nextSibling);
+      return card;
+    }
+
+    function renderDailyReturnCard() {
+      if (!ensureCard()) return;
+      const titleEl = document.getElementById('vpDrTitle');
+      const statusEl = document.getElementById('vpDrStatus');
+      const btn = document.getElementById('vpDrClaimBtn');
+      const plan = getActivePlanObj();
+
+      if (!plan) {
+        titleEl.textContent = 'Daily Return';
+        statusEl.textContent = 'Activate an earning plan to start daily claims';
+        btn.textContent = 'Claim';
+        btn.disabled = true;
+        return;
+      }
+
+      const store = readClaims();
+      const rec = store[getAccountKey()] || { lastClaimAt: 0, daysClaimed: 0 };
+      const dailyNGN = Math.round(Number(plan.daily || 0) * USD_TO_NGN);
+      const elapsed = Date.now() - Number(rec.lastClaimAt || 0);
+      const canClaim = elapsed >= CLAIM_INTERVAL_MS;
+
+      titleEl.textContent = plan.name + ' · ₦' + dailyNGN.toLocaleString() + '/day';
+      if (canClaim) {
+        statusEl.textContent = 'Day ' + (Number(rec.daysClaimed || 0) + 1) + ' of ' + plan.days + ' · Ready to claim';
+        btn.textContent = 'Claim ₦' + dailyNGN.toLocaleString();
+        btn.disabled = false;
+      } else {
+        const left = CLAIM_INTERVAL_MS - elapsed;
+        statusEl.textContent = 'Day ' + Number(rec.daysClaimed || 0) + ' of ' + plan.days + ' · Next in ' + formatRemaining(left);
+        btn.textContent = 'Claimed';
+        btn.disabled = true;
+      }
+    }
+
+    window.vpClaimDailyReturn = function () {
+      const toast = typeof showToast === 'function' ? showToast : alert;
+      const plan = getActivePlanObj();
+      if (!plan) {
+        toast('Activate an earning plan first');
+        return;
+      }
+
+      const key = getAccountKey();
+      const store = readClaims();
+      const rec = store[key] || { lastClaimAt: 0, daysClaimed: 0 };
+      const elapsed = Date.now() - Number(rec.lastClaimAt || 0);
+
+      if (elapsed < CLAIM_INTERVAL_MS) {
+        toast('Already claimed today. Next claim in ' + formatRemaining(CLAIM_INTERVAL_MS - elapsed));
+        return;
+      }
+
+      const dailyNGN = Math.round(Number(plan.daily || 0) * USD_TO_NGN);
+      if (window.state) {
+        window.state.balanceNGN = Number(window.state.balanceNGN || 0) + dailyNGN;
+      }
+
+      rec.lastClaimAt = Date.now();
+      rec.daysClaimed = Number(rec.daysClaimed || 0) + 1;
+      store[key] = rec;
+
+      if (rec.daysClaimed >= Number(plan.days || 0)) {
+        if (window.state) window.state.activePlan = { name: 'None', days: 0 };
+        delete store[key];
+        toast('Plan completed! +₦' + dailyNGN.toLocaleString() + ' credited to your wallet.');
+      } else {
+        toast('+₦' + dailyNGN.toLocaleString() + ' daily return added to your wallet!');
+      }
+
+      writeClaims(store);
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderBalances === 'function') renderBalances();
+      if (typeof updateUserDisplays === 'function') updateUserDisplays();
+      if (typeof renderPlans === 'function') renderPlans();
+      if (typeof addNotification === 'function') {
+        addNotification('plan', 'Daily Return Claimed', '₦' + dailyNGN.toLocaleString() + ' from ' + plan.name + ' plan added to your balance.');
+      }
+      renderDailyReturnCard();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      renderDailyReturnCard();
+      setInterval(renderDailyReturnCard, 1000);
+    });
+    window.addEventListener('hashchange', renderDailyReturnCard);
+  })();
+</script>
 </body>
 </html>

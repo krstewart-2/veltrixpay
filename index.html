@@ -111,6 +111,10 @@
     }
   </style>
 <style id="vp-mobile-fix">html,body{max-width:100vw;overflow-x:hidden;}*,*::before,*::after{box-sizing:border-box;}</style>
+<style id="vp-layout-guard">
+    html, body { max-width: 100vw; overflow-x: hidden; }
+    .view-section, section { max-width: 100%; }
+  </style>
 </head>
 <body class="min-h-screen flex justify-center items-start md:items-center md:py-6">
 <script id="vp-err-trap">
@@ -773,7 +777,19 @@
             </button>
           </div>
         </div>
+      
+      <div id="vpReferralGuide" class="w-full rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3.5 mt-3 space-y-2 text-[11px] text-slate-200">
+        <div class="font-extrabold text-white text-xs">How Referrals Work</div>
+        <div class="space-y-1.5 leading-relaxed text-slate-300">
+          <div><strong class="text-white">1. Share your link:</strong> Send your personal Veltrix Pay link to friends.</div>
+          <div><strong class="text-white">2. Earn ₦500 per signup:</strong> When a referred user successfully signs up through your link, you get credited <strong class="text-emerald-300">₦500</strong>.</div>
+          <div><strong class="text-white">3. Earn 10% on their earnings:</strong> Once they deposit and start earning, you receive <strong class="text-violet-300">10%</strong> of their earnings.</div>
+        </div>
+        <button type="button" onclick="vpCopyReferralLink()" class="w-full mt-1 py-2.5 rounded-full brand-gradient text-white text-xs font-bold active:scale-95 transition">
+          Copy My Referral Link
+        </button>
       </div>
+    </div>
     </section>
 
     <!-- =========================================================
@@ -2073,18 +2089,7 @@ function setDepositAmount(val) {
   </script>
 <script>document.addEventListener("DOMContentLoaded", initSecurityComingSoon);</script>
 
-      <div id="vpReferralGuide" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3.5 mt-3 space-y-2 text-[11px] text-slate-200">
-        <div class="font-extrabold text-white text-xs">How Referrals Work</div>
-        <div class="space-y-1.5 leading-relaxed text-slate-300">
-          <div><strong class="text-white">1. Share your link:</strong> Send your personal Veltrix Pay link to friends.</div>
-          <div><strong class="text-white">2. Earn ₦500 per signup:</strong> When a referred user successfully signs up through your link, you get credited <strong class="text-emerald-300">₦500</strong>.</div>
-          <div><strong class="text-white">3. Earn 10% on their earnings:</strong> Once they deposit and start earning, you receive <strong class="text-violet-300">10%</strong> of their earnings.</div>
-        </div>
-        <button type="button" onclick="vpCopyReferralLink()" class="w-full mt-1 py-2.5 rounded-full brand-gradient text-white text-xs font-bold active:scale-95 transition">
-          Copy My Referral Link
-        </button>
-      </div>
-<script id="vp-ref-engine">
+      <script id="vp-ref-engine">
   (function() {
     const BASE = 'https://veltrixpay.github.io/veltrixpay/?ref=';
     try {

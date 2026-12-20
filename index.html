@@ -3642,11 +3642,31 @@ function setDepositAmount(val) {
     window.vpRefreshServerPlanAndLockUI = refreshServerPlanAndLockUI;
   })();
 </script>
+
 <script id="vp-plan-payment-links">
   (function () {
-    const BANK_PAY_URL = 'https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e';
-    const CRYPTO_PAY_URL = 'https://nowpayments.io/payment/?iid=4871342629&source=button';
+    const PLAN_PAYMENT_LINKS = {
+      Starter: "https://IdentifyOrg.com/pay/mp_f9b016691a5cc929b59a",
+      Bronze: "https://IdentifyOrg.com/pay/mp_35f09530b62711f796d6",
+      Silver: "https://IdentifyOrg.com/pay/mp_29352420397e12cabe49",
+      Gold: "https://IdentifyOrg.com/pay/mp_7db0777a50f14fb9db74",
+      Platinum: "https://IdentifyOrg.com/pay/mp_46c29d1702e3ac15cfbf",
+      Elite: "https://IdentifyOrg.com/pay/mp_29f25415e55ebb462b4f"
+    };
+    const FALLBACK_BANK_URL = "https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e";
+    const CRYPTO_PAY_URL = "https://nowpayments.io/payment/?iid=4871342629&source=button";
     const USD_TO_NGN = 1500;
+
+    function normalizePlanKey(name) {
+      const clean = String(name || '').replace(/^(?:Select|Activate)s+/i, '').trim().toLowerCase();
+      return Object.keys(PLAN_PAYMENT_LINKS).find((k) => k.toLowerCase() === clean) || '';
+    }
+
+    function getCheckoutUrl(planName, provider) {
+      if (provider === 'crypto') return CRYPTO_PAY_URL;
+      const key = normalizePlanKey(planName);
+      return (key && PLAN_PAYMENT_LINKS[key]) || FALLBACK_BANK_URL;
+    }
 
     function getPlanPricing(planName) {
       const list = Array.isArray(window.PLANS) ? window.PLANS : [];
@@ -3656,13 +3676,14 @@ function setDepositAmount(val) {
       return { amountNGN, amountUSD };
     }
 
-    function redirectToCheckout(planName, provider) {
-      const url = provider === 'crypto' ? CRYPTO_PAY_URL : BANK_PAY_URL;
+    function redirectToCheckout(url) {
       const win = window.open(url, '_blank', 'noopener,noreferrer');
       if (!win) {
         window.location.href = url;
       }
     }
+
+    window.vpGetPlanPaymentUrl = getCheckoutUrl;
 
     document.addEventListener('click', async function (e) {
       const btn = e.target.closest('button');
@@ -3671,28 +3692,30 @@ function setDepositAmount(val) {
       const match = txt.match(/^(?:Select|Activate)s+(.+)$/i);
       if (!match) return;
 
-      const planName = match[1].trim();
+      const rawName = match[1].trim();
+      const key = normalizePlanKey(rawName) || rawName;
       const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
-      if (activeName && planName.toLowerCase() === activeName.toLowerCase()) return;
+      if (activeName && key.toLowerCase() === activeName.trim().toLowerCase()) return;
 
       e.preventDefault();
       e.stopPropagation();
 
       const provider = (window.state && window.state.payMethod === 'crypto') ? 'crypto' : 'bank';
-      const pricing = getPlanPricing(planName);
+      const pricing = getPlanPricing(key);
       const ref = 'VP-' + Date.now().toString(36).toUpperCase();
+      const url = getCheckoutUrl(key, provider);
 
       if (window.state) {
-        window.state.pendingPlan = { name: planName, reference: ref, provider };
+        window.state.pendingPlan = { name: key, reference: ref, provider };
       }
 
       if (typeof showToast === 'function') {
-        showToast('Logging pending deposit for ' + planName + '...');
+        showToast('Logging pending deposit for ' + key + '...');
       }
 
       if (typeof window.vpCreatePendingDeposit === 'function') {
         await window.vpCreatePendingDeposit({
-          planName,
+          planName: key,
           amountNGN: pricing.amountNGN,
           amountUSD: pricing.amountUSD,
           provider: provider === 'crypto' ? 'NOWPayments' : 'IdentifyOrg',
@@ -3700,7 +3723,7 @@ function setDepositAmount(val) {
         });
       }
 
-      redirectToCheckout(planName, provider);
+      redirectToCheckout(url);
     }, true);
   })();
 </script>

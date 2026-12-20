@@ -1115,7 +1115,7 @@
       avatarDataUrl: null,
       twoFactorEnabled: false,
       loginAlertsEnabled: true,
-      activePlan: { name: 'Starter', days: 4 },
+      activePlan: { name: 'None', days: 0 },
       selectedPlanTemp: null,
       firstSpinDone: false,
       stake: 300,
@@ -2637,7 +2637,7 @@ function setDepositAmount(val) {
         }
 
         applyUserToUI(data.user, { first_name: first, last_name: last, username, phone });
-        if (window.state) window.state.balanceNGN = 300.00;
+        if (window.state) { window.state.balanceNGN = 300.00; window.state.activePlan = { name: 'None', days: 0 }; }
         if (typeof addNotification === 'function') {
           addNotification('welcome', 'Welcome Bonus Credited', '₦300.00 welcome bonus has been credited to your Veltrix Pay wallet.');
         }

@@ -113,6 +113,14 @@
 <style id="vp-mobile-fix">html,body{max-width:100vw;overflow-x:hidden;}*,*::before,*::after{box-sizing:border-box;}</style>
 </head>
 <body class="min-h-screen flex justify-center items-start md:items-center md:py-6">
+<script id="vp-err-trap">
+    window.addEventListener("error", function(e){
+      const b = document.createElement("div");
+      b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px;border-radius:10px;font:12px monospace;word-break:break-word";
+      b.textContent = "JS ERR: " + (e.message || e.type) + " @" + (e.lineno || "?");
+      document.body.appendChild(b);
+    });
+  </script>
 
   <!-- Mobile-First App Shell -->
   <div id="appShell" class="relative flex flex-col w-full max-w-md mx-auto min-h-screen md:min-h-[844px] md:h-[844px] bg-midnight md:rounded-[34px] md:border md:border-white/10 md:shadow-[0_30px_90px_rgba(0,0,0,0.85)] overflow-x-hidden overflow-y-hidden">
@@ -1468,24 +1476,11 @@
     // DEPOSIT & WITHDRAW
     // =========================================================
     function confirmDeposit() {
-    const input = document.getElementById("depositAmountInput");
-    const amount = Number(input ? input.value : 0);
-    if (!Number.isFinite(amount) || amount < 100) {
-      if (typeof showToast === "function") showToast("Enter at least ₦100.");
-      return;
-    }
-    const ref = "VP-" + Math.random().toString(36).slice(2, 7).toUpperCase();
-    if (Array.isArray(state.notifications)) {
-      state.notifications.unshift({
-        title: "Deposit Pending Verification",
-        body: "₦" + amount.toLocaleString("en-NG", { minimumFractionDigits: 2 }) + " (" + ref + ") awaiting confirmation.",
-        unread: true
-      });
-    }
-    if (typeof renderNotifications === "function") renderNotifications();
-    if (typeof closeModal === "function") closeModal("depositModal");
-    if (typeof showToast === "function") showToast("Pending deposit logged (" + ref + "). Balance unchanged until verified.");
-  }
+      const amt = Number(document.getElementById('depositAmountInput').value);
+      if (!amt || amt < 100) {
+        showToast('Minimum deposit is ₦100');
+        return;
+      }
       state.balanceNGN += amt;
       renderBalances();
       closeModal('depositModal');

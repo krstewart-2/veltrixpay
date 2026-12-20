@@ -3537,5 +3537,103 @@ function setDepositAmount(val) {
     window.vpRefreshAdminQueues = refreshAdminQueues;
   })();
 </script>
+<script id="vp-plan-sync-fix">
+  (function () {
+    window.vpActiveServerPlan = null;
+
+    function applyPlanButtons() {
+      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
+      const buttons = document.querySelectorAll('button');
+      buttons.forEach((btn) => {
+        const txt = (btn.textContent || '').trim();
+        const mSelect = txt.match(/^Selects+(.+)$/i);
+        const mActive = txt.match(/^Actives*[•·-]s*(.+)$/i);
+        const planLabel = (mSelect && mSelect[1]) || (mActive && mActive[1]) || '';
+        if (!planLabel) return;
+
+        const isRealActive = Boolean(activeName) && planLabel.trim().toLowerCase() === activeName.trim().toLowerCase();
+        if (isRealActive) {
+          btn.textContent = 'Active • ' + activeName;
+        } else if (mActive) {
+          btn.textContent = 'Select ' + planLabel.trim();
+        }
+      });
+    }
+
+    async function refreshServerPlanAndLockUI() {
+      const sb = window.vpSupabase;
+      if (!sb) {
+        window.vpActiveServerPlan = null;
+        applyPlanButtons();
+        return;
+      }
+      try {
+        const { data: sess } = await sb.auth.getSession();
+        const user = sess?.session?.user;
+        if (!user) {
+          window.vpActiveServerPlan = null;
+          if (window.state) window.state.activePlan = { name: 'None', days: 0 };
+          applyPlanButtons();
+          return;
+        }
+
+        const { data: plan } = await sb
+          .from('user_plans')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .order('started_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        window.vpActiveServerPlan = plan || null;
+        if (window.state) {
+          window.state.activePlan = plan
+            ? { name: plan.plan_name, days: Number(plan.days || 0), dailyNGN: Number(plan.daily_ngn || 0) }
+            : { name: 'None', days: 0 };
+        }
+      } catch (_) {
+        window.vpActiveServerPlan = null;
+      }
+      applyPlanButtons();
+    }
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const txt = (btn.textContent || '').trim();
+      const m = txt.match(/^(?:Select|Activate)s+(.+)$/i);
+      if (!m) return;
+      const planName = m[1].trim();
+      const activeName = (window.vpActiveServerPlan && window.vpActiveServerPlan.plan_name) || '';
+      if (activeName && planName.toLowerCase() === activeName.toLowerCase()) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.state) window.state.pendingPlan = { name: planName };
+      if (typeof showToast === 'function') {
+        showToast('Submit a deposit for ' + planName + ' — admin verification activates the plan.');
+      }
+      if (typeof openDepositModal === 'function') {
+        openDepositModal();
+      } else {
+        const modal = document.getElementById('depositModal');
+        if (modal) modal.classList.remove('hidden');
+      }
+    }, true);
+
+    document.addEventListener('DOMContentLoaded', function () {
+      refreshServerPlanAndLockUI();
+      if (window.vpSupabase && window.vpSupabase.auth && window.vpSupabase.auth.onAuthStateChange) {
+        window.vpSupabase.auth.onAuthStateChange(function () {
+          refreshServerPlanAndLockUI();
+        });
+      }
+      setInterval(applyPlanButtons, 1500);
+    });
+
+    window.vpRefreshServerPlanAndLockUI = refreshServerPlanAndLockUI;
+  })();
+</script>
 </body>
 </html>

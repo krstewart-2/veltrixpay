@@ -2901,5 +2901,36 @@ function setDepositAmount(val) {
     });
   })();
 </script>
+<script id="vp-plan-payment-gate">
+  (function () {
+    function openPaymentForPlan(planName, amountUSD) {
+      if (window.state) {
+        window.state.pendingPlan = { name: planName || 'Starter', amountUSD: amountUSD || 0 };
+      }
+      if (typeof showToast === 'function') {
+        showToast('Complete payment to activate ' + (planName || 'this') + ' plan.');
+      }
+      // Open deposit modal if it exists in this build
+      if (typeof openDepositModal === 'function') {
+        openDepositModal();
+        return;
+      }
+      const modal = document.getElementById('depositModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        return;
+      }
+      if (typeof navigate === 'function') navigate('dashboard');
+    }
+
+    // Override auto-activating handlers from the baseline
+    window.activatePlan = function (planName, days, amountUSD) {
+      openPaymentForPlan(planName, amountUSD);
+    };
+    window.selectPlan = function (planName, days, amountUSD) {
+      openPaymentForPlan(planName, amountUSD);
+    };
+  })();
+</script>
 </body>
 </html>

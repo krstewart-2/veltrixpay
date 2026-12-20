@@ -2130,5 +2130,176 @@ function setDepositAmount(val) {
     });
   })();
 </script>
+<script id="vp-acct-2fa-ref-fix">
+  (function() {
+    const BASE = 'https://veltrixpay.github.io/veltrixpay/?ref=';
+    const PROFILE_STORE_KEY = 'vp_saved_accounts_v1';
+
+    function getActiveHandle() {
+      const fromState = (window.state && (state.username || state.handle)) ? String(state.username || state.handle) : '';
+      if (fromState.trim() && fromState.trim().toLowerCase() !== 'user') {
+        return fromState.replace(/^@/, '').trim();
+      }
+      const badge = [...document.querySelectorAll('button,span,div,p')].find(el => {
+        const t = (el.textContent || '').trim();
+        return /^@[a-zA-Z0-9._-]{2,}$/.test(t) && el.children.length === 0;
+      });
+      if (badge) return badge.textContent.replace(/^@/, '').trim();
+      try {
+        const last = localStorage.getItem('vp_last_handle');
+        if (last) return last.replace(/^@/, '').trim();
+      } catch (e) {}
+      return 'user';
+    }
+
+    function readAccounts() {
+      try { return JSON.parse(localStorage.getItem(PROFILE_STORE_KEY) || '{}'); }
+      catch (e) { return {}; }
+    }
+
+    function writeAccounts(map) {
+      try { localStorage.setItem(PROFILE_STORE_KEY, JSON.stringify(map)); }
+      catch (e) {}
+    }
+
+    function snapshotCurrentAccount() {
+      const handle = getActiveHandle();
+      if (!handle || handle === 'user') return;
+      try { localStorage.setItem('vp_last_handle', handle); } catch (e) {}
+      const accounts = readAccounts();
+      const prev = accounts[handle] || {};
+      const val = (sel) => document.querySelector(sel)?.value ?? '';
+      const profile = {
+        handle,
+        firstName: val('input[placeholder*="First name" i], #firstNameInput') || prev.firstName || '',
+        lastName:  val('input[placeholder*="Last name" i], #lastNameInput') || prev.lastName || '',
+        email:     val('input[type="email"], input[placeholder*="example.com" i], #emailInput') || prev.email || '',
+        phone:     val('input[type="tel"], input[placeholder*="080" i], #phoneInput') || prev.phone || '',
+        pinHash:   (window.state && state.pinHash) || prev.pinHash || '',
+        withdrawals: (window.state && Array.isArray(state.withdrawals) && state.withdrawals.length) ? state.withdrawals : (prev.withdrawals || []),
+        deposits:    (window.state && Array.isArray(state.deposits) && state.deposits.length) ? state.deposits : (prev.deposits || []),
+        balanceNGN:  (window.state && typeof state.balanceNGN === 'number') ? state.balanceNGN : prev.balanceNGN
+      };
+      accounts[handle] = profile;
+      writeAccounts(accounts);
+    }
+
+    function restoreAccount(handle) {
+      const key = (handle || getActiveHandle() || '').replace(/^@/, '').trim();
+      if (!key || key === 'user') return;
+      const accounts = readAccounts();
+      const saved = accounts[key];
+      if (!saved) return;
+      if (window.state) {
+        state.username = state.username || key;
+        if (saved.pinHash && !state.pinHash) state.pinHash = saved.pinHash;
+        if (Array.isArray(saved.withdrawals) && saved.withdrawals.length && (!state.withdrawals || !state.withdrawals.length)) {
+          state.withdrawals = saved.withdrawals;
+        }
+        if (Array.isArray(saved.deposits) && saved.deposits.length && (!state.deposits || !state.deposits.length)) {
+          state.deposits = saved.deposits;
+        }
+        if (typeof saved.balanceNGN === 'number' && typeof state.balanceNGN === 'number' && state.balanceNGN === 0) {
+          state.balanceNGN = saved.balanceNGN;
+        }
+      }
+      const setIfEmpty = (sel, v) => {
+        const el = document.querySelector(sel);
+        if (el && !el.value && v) el.value = v;
+      };
+      setIfEmpty('input[placeholder*="First name" i], #firstNameInput', saved.firstName);
+      setIfEmpty('input[placeholder*="Last name" i], #lastNameInput', saved.lastName);
+      setIfEmpty('input[type="email"], input[placeholder*="example.com" i], #emailInput', saved.email);
+      setIfEmpty('input[type="tel"], input[placeholder*="080" i], #phoneInput', saved.phone);
+    }
+
+    // Override referral link getter & sync inputs
+    window.vpGetReferralLink = function() {
+      const handle = getActiveHandle();
+      return BASE + encodeURIComponent(handle);
+    };
+
+    function syncReferralInputs() {
+      const link = window.vpGetReferralLink();
+      ['refLink', 'referralLink', 'referralInput', 'myRefLink'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = link;
+        else el.textContent = link;
+      });
+    }
+
+    // Lock 2FA row with visible "Coming soon" badge & toast on any click
+    function enforce2FAComingSoon() {
+      const nodes = [...document.querySelectorAll('div,label,p,span,button')];
+      nodes.forEach(el => {
+        if (el.children.length > 4) return;
+        const txt = (el.textContent || '').toLowerCase();
+        if (!txt.includes('two-factor auth') && !txt.includes('(2fa)')) return;
+        const row = el.closest('div.flex,div.rounded-2xl,div.rounded-xl') || el.parentElement;
+        if (!row) return;
+
+        if (!row.querySelector('.vp-2fa-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'vp-2fa-badge ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          badge.textContent = 'Coming soon';
+          el.appendChild(badge);
+        }
+
+        const ctrl = row.querySelector('input[type="checkbox"],button[role="switch"],button');
+        if (ctrl && !ctrl.dataset.vp2faLocked) {
+          ctrl.dataset.vp2faLocked = '1';
+          if (ctrl.type === 'checkbox') ctrl.checked = false;
+          ctrl.setAttribute('aria-disabled', 'true');
+          ctrl.style.opacity = '0.55';
+        }
+      });
+    }
+
+    document.addEventListener('click', function(e) {
+      const target = e.target;
+      const row = target && target.closest && target.closest('div.flex,div.rounded-2xl,div.rounded-xl');
+      const is2FA = row && /two-factor auth|(2fa)/i.test(row.textContent || '');
+      if (is2FA && (target.closest('button,input,[role="switch"]') || target.tagName === 'INPUT')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (target.type === 'checkbox') target.checked = false;
+        enforce2FAComingSoon();
+        if (typeof showToast === 'function') showToast('Two-Factor Auth (2FA) is coming soon');
+        return;
+      }
+
+      const btnText = (target?.closest('button')?.textContent || '').toLowerCase();
+      if (btnText.includes('save profile') || btnText.includes('save pin')) {
+        setTimeout(snapshotCurrentAccount, 50);
+      }
+      if (btnText.includes('log out') || btnText.includes('sign out') || target?.closest('[title*="logout" i],[aria-label*="logout" i]')) {
+        snapshotCurrentAccount();
+      }
+    }, true);
+
+    const origSaveState = window.saveState;
+    if (typeof origSaveState === 'function') {
+      window.saveState = function() {
+        const res = origSaveState.apply(this, arguments);
+        snapshotCurrentAccount();
+        return res;
+      };
+    }
+
+    const observer = new MutationObserver(() => {
+      enforce2FAComingSoon();
+      syncReferralInputs();
+      restoreAccount();
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+      restoreAccount();
+      enforce2FAComingSoon();
+      syncReferralInputs();
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  })();
+</script>
 </body>
 </html>

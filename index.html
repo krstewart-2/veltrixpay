@@ -957,11 +957,16 @@
           <button type="button" onclick="document.getElementById('depositAmountInput').value=15000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦15,000</button>
         </div>
         <div id="vpFixed5Note" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3 text-[11px] text-violet-200 leading-relaxed">
-          <div class="font-bold text-white mb-0.5">Fixed Deposit: $5 (Crypto)</div>
-          Complete the <strong>$5 crypto payment</strong> on NOWPayments. Your wallet balance is credited after verification.
+          <div class="font-bold text-white mb-0.5">Choose Deposit Method</div>
+          Pay <strong>$5 (Crypto)</strong> via NOWPayments or <strong>₦3,000 (Bank Card / Transfer)</strong> via IdentifyOrg. Balance updates after verification.
         </div>
-        <button type="button" onclick="confirmDeposit()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
-          Proceed to Deposit
+        Complete the <strong>$5 crypto payment</strong> on NOWPayments. Your wallet balance is credited after verification.
+        </div>
+        <button type="button" onclick="confirmDeposit('crypto')" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          Pay $5 with Crypto (NOWPayments)
+        </button>
+        <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          Pay ₦3,000 via Bank Card / Transfer
         </button>
       </div>
     </div>
@@ -1491,8 +1496,12 @@
     // =========================================================
     // DEPOSIT & WITHDRAW
     // =========================================================
-function confirmDeposit() {
-      const url = "https://nowpayments.io/payment/?iid=4871342629&source=button";
+function confirmDeposit(method = 'crypto') {
+      const isBank = method === 'bank';
+      const url = isBank ? "https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e" : "https://nowpayments.io/payment/?iid=4871342629&source=button";
+      const provider = isBank ? 'IdentifyOrg' : 'NOWPayments';
+      const label = isBank ? '₦3,000 (Bank Card / Transfer)' : '$5 (Crypto)';
+
       const win = window.open(url, '_blank', 'noopener,noreferrer');
       if (!win) {
         window.location.assign(url);
@@ -1500,18 +1509,20 @@ function confirmDeposit() {
       state.deposits = Array.isArray(state.deposits) ? state.deposits : [];
       state.deposits.unshift({
         id: 'dp_' + Date.now(),
-        amountUSD: 5,
-        provider: 'NOWPayments',
+        amountNGN: isBank ? 3000 : undefined,
+        amountUSD: isBank ? undefined : 5,
+        provider,
+        method: isBank ? 'bank_card_transfer' : 'crypto',
         status: 'pending',
         date: new Date().toLocaleString()
       });
       if (typeof saveState === 'function') saveState();
       closeModal('depositModal');
-      addNotification('deposit', 'Deposit Pending', '$5 crypto deposit opened on NOWPayments — pending verification.');
+      addNotification('deposit', 'Deposit Pending', `${label} checkout opened on ${provider} — pending verification.`);
       if (typeof showWithdrawalGraffiti === 'function') {
         showWithdrawalGraffiti('Deposit opened — pending verification');
       }
-      showToast('Complete the $5 crypto payment on NOWPayments; balance updates after verification.');
+      showToast(`Complete the ${label} payment on ${provider}; balance updates after verification.`);
     }
 
 

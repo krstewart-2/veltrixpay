@@ -1,766 +1,1921 @@
+```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Veltrix Pay — Smart Digital Wealth</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Veltrix Pay — Short Cycles &amp; Digital Momentum</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            midnight: '#07070D',
+            card: '#11111B',
+            cardHover: '#161624',
+            violetAccent: '#7C3AED',
+            blueAccent: '#3B82F6'
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --bg-midnight: #090714;
-      --bg-card: #120e24;
-      --bg-card-hover: #191433;
-      --border: rgba(139, 92, 246, 0.22);
-      --violet: #7c3aed;
-      --violet-bright: #9d5cff;
-      --violet-glow: rgba(124, 58, 237, 0.35);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --radius: 16px;
-    }
-
-    * {
-      box-sizing: border-box;
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      background-color: #030307;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
       margin: 0;
       padding: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      background: var(--bg-midnight);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
+    .landing-grid {
+      background-color: #07070D;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
     }
 
-    .app-shell {
-      width: 100%;
-      max-width: 440px;
-      min-height: 100vh;
-      background: radial-gradient(circle at top right, rgba(124, 58, 237, 0.16), transparent 45%), var(--bg-midnight);
-      display: flex;
-      flex-direction: column;
-      padding-bottom: 84px;
-      position: relative;
+    .brand-gradient {
+      background: linear-gradient(135deg, #7C3AED 0%, #3B82F6 100%);
     }
 
-    /* Header */
-    .topbar {
-      padding: 18px 18px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--violet-bright), #4c1d95);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 16px;
-      box-shadow: 0 4px 16px var(--violet-glow);
-    }
-    .brand-name {
-      font-weight: 800;
-      font-size: 18px;
-      letter-spacing: -0.02em;
-    }
-    .brand-name span {
-      color: var(--violet-bright);
-    }
-    .icon-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
+    .brand-gradient-text {
+      background: linear-gradient(135deg, #A78BFA 0%, #60A5FA 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
-    /* Auth Screen */
-    #auth-screen {
-      padding: 28px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      min-height: 100vh;
-      justify-content: center;
-    }
-    .auth-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: rgba(255, 255, 255, 0.04);
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 18px;
-    }
-    .auth-tab {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 10px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .auth-tab.active {
-      background: var(--violet);
-      color: #fff;
-    }
-    .field {
-      margin-bottom: 14px;
-    }
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-      font-weight: 500;
-    }
-    .field input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text-main);
-      font-size: 14px;
-      outline: none;
-    }
-    .field input:focus {
-      border-color: var(--violet-bright);
+    .glow-btn {
+      box-shadow: 0 8px 28px -4px rgba(124, 58, 237, 0.55), 0 4px 12px -2px rgba(59, 130, 246, 0.4);
     }
 
-    /* Buttons */
-    .btn-primary {
-      width: 100%;
-      padding: 13px 16px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--violet-bright), var(--violet));
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 20px var(--violet-glow);
-      transition: transform 0.12s ease;
-    }
-    .btn-primary:active { transform: scale(0.98); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-secondary {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    .glow-card {
+      box-shadow: 0 18px 42px -12px rgba(124, 58, 237, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
     }
 
-    /* Sections */
-    .section { padding: 0 18px; display: none; }
-    .section.active { display: block; }
+    .glass-nav {
+      background: rgba(17, 17, 27, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
-    /* Balance Card */
-    .balance-card {
-      background: linear-gradient(145deg, #2e1065, #120e24 72%);
-      border: 1px solid rgba(167, 139, 250, 0.35);
-      border-radius: 20px;
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 12px 32px rgba(124, 58, 237, 0.2);
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .view-section {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .balance-label {
-      font-size: 12px;
-      color: #cbd5e1;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .balance-amount {
-      font-size: 32px;
-      font-weight: 800;
-      margin: 6px 0 12px;
-      letter-spacing: -0.02em;
+
+    #drawerPanel {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .balance-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: #cbd5e1;
+    #drawerOverlay {
+      transition: opacity 0.22s ease;
     }
-    .pill {
+
+    #wheelSvg {
+      transition: transform 4.2s cubic-bezier(0.12, 0.82, 0.16, 1);
+      will-change: transform;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+    .pulse-dot { animation: pulseDot 1.6s infinite ease-in-out; }
+
+    @keyframes bonusGlowPulse {
+      0% { text-shadow: 0 0 0 rgba(52, 211, 153, 0); transform: scale(1); }
+      50% { text-shadow: 0 0 22px rgba(52, 211, 153, 0.85), 0 0 40px rgba(167, 139, 250, 0.6); transform: scale(1.04); }
+      100% { text-shadow: 0 0 0 rgba(52, 211, 153, 0); transform: scale(1); }
+    }
+    .bonus-counting {
+      animation: bonusGlowPulse 0.7s ease-in-out infinite;
+      color: #6EE7B7 !important;
       display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-    .action-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    /* Card / Lists */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .section-title {
-      font-size: 15px;
-      font-weight: 700;
-      margin: 14px 0 10px;
-    }
-
-    /* Plan Grid */
-    .plan-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .plan-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .plan-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--violet-bright);
-    }
-    .plan-price {
-      font-size: 20px;
-      font-weight: 800;
-    }
-    .plan-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-    .plan-btn {
-      margin-top: auto;
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: none;
-      background: var(--violet);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* Transactions */
-    .tx-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .tx-item:last-child { border-bottom: none; }
-    .tx-title { font-size: 13px; font-weight: 600; text-transform: capitalize; }
-    .tx-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-    .tx-amount { font-size: 14px; font-weight: 700; text-align: right; }
-    .tx-status { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--warning); }
-    .tx-status.completed { color: var(--success); }
-
-    /* Bottom Nav */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      width: 100%;
-      max-width: 440px;
-      background: rgba(12, 9, 26, 0.94);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 8px 6px 12px;
-      z-index: 40;
-    }
-    .nav-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      padding: 6px 0;
-    }
-    .nav-btn.active { color: var(--violet-bright); }
-    .nav-dot {
-      width: 22px;
-      height: 22px;
-      border-radius: 7px;
-      display: grid;
-      place-items: center;
-      font-size: 13px;
-      background: rgba(255, 255, 255, 0.05);
-    }
-    .nav-btn.active .nav-dot {
-      background: rgba(124, 58, 237, 0.25);
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1e1b4b;
-      border: 1px solid var(--violet-bright);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 600;
-      z-index: 100;
-      display: none;
-      max-width: 90%;
-      text-align: center;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    }
-
-    .hidden { display: none !important; }
-    .muted { color: var(--text-muted); font-size: 12px; }
-    .ref-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px dashed var(--border);
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-top: 8px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
     }
   </style>
 </head>
-<body>
-  <div id="toast" class="toast"></div>
+<body class="min-h-screen flex justify-center items-start md:items-center md:py-6">
 
-  <div class="app-shell">
-    <!-- AUTH VIEW -->
-    <div id="auth-screen">
-      <div style="text-align:center; margin-bottom:4px;">
-        <div class="brand-mark" style="margin:0 auto 10px; width:48px; height:48px; font-size:22px;">V</div>
-        <div class="brand-name" style="font-size:24px;">Veltrix <span>Pay</span></div>
-        <p class="muted" style="margin-top:4px;">Midnight Wealth &amp; Instant Plan Access</p>
-      </div>
+  <!-- Mobile-First App Shell -->
+  <div id="appShell" class="relative flex flex-col w-full max-w-md mx-auto min-h-screen md:min-h-[844px] md:h-[844px] bg-midnight md:rounded-[34px] md:border md:border-white/10 md:shadow-[0_30px_90px_rgba(0,0,0,0.85)] overflow-x-hidden overflow-y-hidden">
 
-      <div class="auth-card">
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
-          <button type="button" class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Create Account</button>
-        </div>
-
-        <form id="login-form" onsubmit="handleLogin(event)">
-          <div class="field">
-            <label>Email Address</label>
-            <input type="email" id="login-email" required placeholder="you@example.com" />
-          </div>
-          <div class="field">
-            <label>Password</label>
-            <input type="password" id="login-password" required placeholder="Enter your password" />
-          </div>
-          <button type="submit" class="btn-primary" id="login-btn">Sign In</button>
-        </form>
-
-        <form id="signup-form" class="hidden" onsubmit="handleSignup(event)">
-          <div class="field">
-            <label>Full Name</label>
-            <input type="text" id="signup-name" required placeholder="Enter your full name" />
-          </div>
-          <div class="field">
-            <label>Email Address</label>
-            <input type="email" id="signup-email" required placeholder="you@example.com" />
-          </div>
-          <div class="field">
-            <label>Password</label>
-            <input type="password" id="signup-password" required minlength="6" placeholder="Minimum 6 characters" />
-          </div>
-          <div class="field">
-            <label>Referral Code (Optional)</label>
-            <input type="text" id="signup-ref" placeholder="e.g. VP8K2A91" />
-          </div>
-          <button type="submit" class="btn-primary" id="signup-btn">Create Account &amp; Get ₦300 Bonus</button>
-        </form>
-      </div>
-
-      <p class="muted" style="text-align:center;">
-        Need help? <a href="https://t.me/veltrixpay_support" target="_blank" rel="noopener noreferrer" style="color:var(--violet-bright); text-decoration:none; font-weight:600;">@veltrixpay_support</a>
-      </p>
+    <!-- Toast Notification -->
+    <div id="toast" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-[150] opacity-0 transition-all duration-300 -translate-y-2 px-4 py-2.5 rounded-full bg-[#191928] border border-violet-500/40 shadow-2xl flex items-center gap-2 text-xs font-medium text-white whitespace-nowrap max-w-[90%]">
+      <span class="w-4 h-4 shrink-0 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px]">✓</span>
+      <span id="toastMsg" class="truncate">Done</span>
     </div>
 
-    <!-- MAIN APP VIEW -->
-    <div id="main-app" class="hidden">
-      <div class="topbar">
-        <div class="brand">
-          <div class="brand-mark">V</div>
-          <div class="brand-name">Veltrix <span>Pay</span></div>
-        </div>
-        <a href="https://t.me/veltrixpay_support" target="_blank" rel="noopener noreferrer" class="icon-btn">Support</a>
-      </div>
+    <!-- =========================================================
+         VIEW 1: LANDING PAGE
+    ========================================================== -->
+    <section id="view-landing" class="view-section landing-grid relative flex-1 flex flex-col w-full overflow-y-auto overflow-x-hidden no-scrollbar">
+      <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-violet-600/25 blur-[90px]"></div>
+      <div class="pointer-events-none absolute top-64 -left-24 w-64 h-64 rounded-full bg-blue-600/20 blur-[90px]"></div>
 
-      <!-- HOME TAB -->
-      <div id="section-home" class="section active">
-        <div class="balance-card">
-          <div class="balance-label">Available Balance</div>
-          <div class="balance-amount" id="balance-display">₦0.00</div>
-          <div class="balance-meta">
-            <span id="user-greeting">Welcome back</span>
-            <span class="pill" id="active-plan-badge">No Active Plan</span>
+      <!-- Top Navbar -->
+      <header class="relative z-10 flex items-center justify-between px-5 pt-6 pb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl brand-gradient flex items-center justify-center shadow-lg shadow-violet-600/30">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 6.5L12 19L19.5 6.5H15.2L12 12.2L8.8 6.5H4.5Z" fill="currentColor"/>
+              <circle cx="12" cy="5.2" r="2" fill="#93C5FD"/>
+            </svg>
           </div>
-          <div class="action-row">
-            <button type="button" class="btn-primary" onclick="switchTab('plans')">Add Funds</button>
-            <button type="button" class="btn-secondary" onclick="switchTab('history')">History</button>
+          <span class="text-lg font-extrabold tracking-tight text-white">Veltrix <span class="brand-gradient-text">Pay</span></span>
+        </div>
+        <button type="button" onclick="navigate('auth', 'signup')" class="px-4 py-2 rounded-full brand-gradient text-white text-xs font-semibold glow-btn active:scale-95 transition">
+          Get Started ▸
+        </button>
+      </header>
+
+      <!-- Hero Content -->
+      <div class="relative z-10 px-5 pt-6 pb-6 flex-1 flex flex-col">
+        <div class="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-violet-300 mb-5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+          <span>Naira Wallets • 4–7 Day Cycles</span>
+        </div>
+
+        <h1 class="text-[34px] leading-[1.08] font-extrabold tracking-tight text-white mb-4">
+          Short cycles. Real <span class="italic bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-transparent">digital momentum.</span>
+        </h1>
+
+        <p class="text-[14px] leading-relaxed text-slate-400 mb-7">
+          Pick a plan from ₦1,000, track daily USD returns, and hit VelRush every Monday night.
+        </p>
+
+        <!-- Dual CTAs -->
+        <div class="flex flex-col gap-3 mb-7">
+          <button type="button" onclick="navigate('auth', 'signup')" class="w-full py-3.5 rounded-full brand-gradient text-white text-sm font-bold glow-btn flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <span>Create Free Account</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button type="button" onclick="navigate('auth', 'signin')" class="w-full py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <span>Sign In</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+          </button>
+        </div>
+
+        <!-- Live VelRush Countdown Banner -->
+        <button type="button" onclick="openModal('velrushInfoModal')" class="w-full text-left rounded-2xl bg-card border border-violet-500/30 p-3.5 flex items-center justify-between gap-3 mb-7 hover:bg-cardHover transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-300 text-base">
+              <span class="velrush-lock-icon">🔒</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-white">VelRush</span>
+                <span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-[9px] font-bold text-violet-300">MON 11PM–1AM</span>
+              </div>
+              <p class="text-[11px] text-slate-400 truncate">Available in <span class="countdown-text text-violet-300 font-semibold font-mono">--d --h --m --s</span></p>
+            </div>
+          </div>
+          <span class="text-[11px] font-semibold text-blue-400 shrink-0">Rules ▸</span>
+        </button>
+
+        <!-- Dashboard Preview Card Peek -->
+        <div class="mt-auto rounded-t-3xl bg-card border border-b-0 border-white/10 p-4 shadow-2xl">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-lg brand-gradient flex items-center justify-center text-[10px] font-black text-white">V</div>
+              <span class="text-xs font-semibold text-white">Overview</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Live Cycles</span>
+          </div>
+          <div class="rounded-2xl brand-gradient p-3.5 text-white flex items-center justify-between">
+            <div>
+              <p class="text-[10px] text-white/80">Total Balance</p>
+              <p class="text-xl font-extrabold tracking-tight">₦300.00</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] text-white/80">Starter Plan</p>
+              <p class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">+$0.88 / day</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3">
+            <div class="rounded-xl bg-white/5 p-2 text-center">
+              <p class="text-[9px] text-slate-400">1st Spin</p>
+              <p class="text-xs font-bold text-emerald-400">2× Guar.</p>
+            </div>
+            <div class="rounded-xl bg-white/5 p-2 text-center">
+              <p class="text-[9px] text-slate-400">Plans</p>
+              <p class="text-xs font-bold text-white">₦1k–₦25k</p>
+            </div>
+            <div class="rounded-xl bg-white/5 p-2 text-center">
+              <p class="text-[9px] text-slate-400">Max Odd</p>
+              <p class="text-xs font-bold text-violet-300">10× Win</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: AUTH (SIGN UP / SIGN IN)
+    ========================================================== -->
+    <section id="view-auth" class="hidden view-section relative flex-1 flex flex-col w-full overflow-y-auto overflow-x-hidden no-scrollbar bg-midnight">
+      <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-72 h-56 rounded-full bg-violet-600/20 blur-[80px]"></div>
+
+      <header class="relative z-10 flex items-center justify-between px-5 pt-6 pb-4">
+        <button type="button" onclick="navigate('landing')" class="flex items-center gap-2 text-slate-300 hover:text-white transition">
+          <div class="w-8 h-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </div>
+          <span class="text-sm font-bold">Veltrix <span class="brand-gradient-text">Pay</span></span>
+        </button>
+        <button type="button" id="authHeaderToggle" onclick="toggleAuthMode()" class="px-4 py-1.5 rounded-full brand-gradient text-xs font-semibold text-white glow-btn active:scale-95 transition">
+          Sign in
+        </button>
+      </header>
+
+      <div class="relative z-10 px-5 pt-2 pb-8 flex-1 flex flex-col">
+        <div class="text-center mb-5">
+          <h2 id="authTitle" class="text-2xl font-extrabold text-white">Create account</h2>
+          <p id="authSubtitle" class="text-xs text-slate-400 mt-1">Start your short-cycle Naira wallet on Veltrix Pay.</p>
+        </div>
+
+        <div class="rounded-[26px] bg-card border border-white/10 p-5 shadow-2xl">
+          <!-- Auth Tabs -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-midnight border border-white/10 mb-5">
+            <button type="button" id="tabSignupBtn" onclick="setAuthMode('signup')" class="py-2 rounded-full text-xs font-bold brand-gradient text-white transition">Sign Up</button>
+            <button type="button" id="tabSigninBtn" onclick="setAuthMode('signin')" class="py-2 rounded-full text-xs font-semibold text-slate-400 transition">Sign In</button>
+          </div>
+
+          <!-- Sign Up Form -->
+          <form id="signupForm" onsubmit="handleAuthSubmit(event, 'signup')" class="space-y-3.5" autocomplete="off">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300 mb-1.5">First name</label>
+                <input id="suFirstName" type="text" value="" placeholder="First name" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Last name</label>
+                <input id="suLastName" type="text" value="" placeholder="Last name" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Username</label>
+              <input id="suUsername" type="text" value="" placeholder="Choose username" autocomplete="off" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Email address</label>
+              <input id="suEmail" type="email" value="" placeholder="you@example.com" autocomplete="off" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Phone number</label>
+              <input id="suPhone" type="tel" value="" placeholder="08012345678" autocomplete="off" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Referrer username (optional)</label>
+              <input id="suRef" type="text" value="" placeholder="Referrer username" autocomplete="off" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Password</label>
+              <div class="relative">
+                <input id="suPassword" type="password" value="" placeholder="Choose password" autocomplete="new-password" class="w-full pl-4 pr-10 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+                <button type="button" onclick="togglePassword('suPassword')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle password visibility">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-violet-500/10 border border-violet-500/25 text-[11px] font-semibold text-violet-300">
+              <span>🎁</span>
+              <span>Get <strong class="text-white">₦300.00</strong> welcome bonus on sign up</span>
+            </div>
+
+            <button type="submit" class="w-full py-3 mt-1 rounded-full brand-gradient text-white text-sm font-bold glow-btn active:scale-[0.98] transition">
+              Complete registration
+            </button>
+          </form>
+
+          <!-- Sign In Form -->
+          <form id="signinForm" onsubmit="handleAuthSubmit(event, 'signin')" class="hidden space-y-4" autocomplete="off">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Username or Email</label>
+              <input id="siUser" type="text" value="" placeholder="Enter username or email" autocomplete="off" class="w-full px-4 py-3 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Password</label>
+              <div class="relative">
+                <input id="siPassword" type="password" value="" placeholder="Enter password" autocomplete="current-password" class="w-full pl-4 pr-10 py-3 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs text-white placeholder-slate-500 outline-none transition" />
+                <button type="button" onclick="togglePassword('siPassword')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle password visibility">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-full brand-gradient text-white text-sm font-bold glow-btn active:scale-[0.98] transition">
+              Sign In to Veltrix Pay
+            </button>
+          </form>
+
+          <div class="border-t border-white/10 mt-5 pt-4 text-center">
+            <p class="text-xs text-slate-400">
+              <span id="authSwitchText">Already have an account?</span>
+              <button type="button" onclick="toggleAuthMode()" id="authSwitchLink" class="text-violet-400 font-semibold hover:text-violet-300 ml-1">Sign in</button>
+            </p>
+          </div>
+        </div>
+        <p class="text-center text-[10px] text-slate-500 mt-6">© 2026 Veltrix Pay. All rights reserved.</p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SHARED APP HEADER
+    ========================================================== -->
+    <header id="appHeader" class="hidden shrink-0 flex items-center justify-between px-4 py-3.5 bg-midnight/95 backdrop-blur-md border-b border-white/5 z-30">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="toggleDrawer(true)" class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white active:scale-95 transition" aria-label="Open menu">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg brand-gradient flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5L12 19L19.5 6.5H15.2L12 12.2L8.8 6.5H4.5Z" fill="currentColor"/></svg>
+          </div>
+          <span class="text-sm font-extrabold tracking-tight">Veltrix <span class="brand-gradient-text">Pay</span></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openNotificationsModal()" class="w-9 h-9 rounded-full bg-violet-500/10 border border-violet-500/25 flex items-center justify-center text-violet-300 relative active:scale-95 transition" aria-label="Notifications">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifBadge" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-white text-[9px] font-bold flex items-center justify-center border border-midnight">1</span>
+        </button>
+        <button type="button" onclick="navigate('profile', 'profile')" class="w-9 h-9 rounded-full brand-gradient p-[2px] active:scale-95 transition" aria-label="Profile">
+          <div class="w-full h-full rounded-full bg-[#191928] flex items-center justify-center text-[11px] font-extrabold text-white avatar-initials overflow-hidden">VP</div>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         VIEW 3: DASHBOARD (HOME)
+    ========================================================== -->
+    <section id="view-dashboard" class="hidden view-section flex-1 flex flex-col w-full overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 space-y-4">
+      <!-- Hero Balance Card -->
+      <div class="w-full rounded-[26px] brand-gradient p-5 text-white glow-card relative overflow-hidden shrink-0">
+        <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-white/15 blur-2xl"></div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 shrink-0 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-bold avatar-initials overflow-hidden">VP</div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold leading-none username-display truncate">@user</p>
+              <p class="text-[10px] text-white/75 mt-0.5 active-plan-badge truncate">Starter Plan • 4 Days</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleBalanceVisibility()" class="w-7 h-7 shrink-0 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition" aria-label="Toggle balance visibility">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <div class="text-center py-2">
+          <span class="inline-block px-3 py-0.5 rounded-full bg-white/15 text-[10px] font-medium mb-1">Total Balance</span>
+          <h2 id="balanceDisplay" class="text-[34px] font-extrabold tracking-tight leading-none">₦300.00</h2>
+        </div>
+
+        <!-- Primary Wallet Actions -->
+        <div class="grid grid-cols-3 gap-2.5 mt-4">
+          <button type="button" onclick="openModal('depositModal')" class="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 transition active:scale-95">
+            <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">+</span>
+            <span class="text-[11px] font-semibold">Deposit</span>
+          </button>
+          <button type="button" onclick="openModal('withdrawModal')" class="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 transition active:scale-95">
+            <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </span>
+            <span class="text-[11px] font-semibold">Withdraw</span>
+          </button>
+          <button type="button" onclick="navigate('plans')" class="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-white text-violet-700 transition active:scale-95 shadow-lg">
+            <span class="w-8 h-8 rounded-full bg-violet-100 flex items-center justify-center text-sm">♛</span>
+            <span class="text-[11px] font-bold">Plans</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VelRush Event Banner -->
+      <div class="w-full rounded-2xl bg-card border border-violet-500/30 p-4 space-y-3 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-violet-400 pulse-dot shrink-0"></span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-violet-300 truncate">VelRush Event</span>
+            <button type="button" onclick="openVelRushLockModal()" class="velrush-lock-badge px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-300 shrink-0">🔒 Locked</button>
+          </div>
+          <button type="button" onclick="openModal('velrushInfoModal')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-semibold text-slate-300 shrink-0">How it works</button>
+        </div>
+        <div class="flex items-end justify-between gap-2">
+          <div>
+            <p class="text-[10px] text-slate-400">Mon 11:00 PM – 1:00 AM WAT</p>
+            <p class="countdown-text text-sm font-extrabold font-mono text-white mt-0.5">--d --h --m --s</p>
+          </div>
+          <button type="button" onclick="navigate('velrush')" class="px-4 py-2 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition shrink-0">
+            Open Wheel ▸
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Utilities (Coming Soon Badges) -->
+      <div class="w-full rounded-2xl bg-card border border-white/5 p-3.5 shrink-0">
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <button type="button" onclick="openComingSoon('Pay Bills')" class="relative flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-white/5 transition active:scale-95">
+            <span class="absolute -top-0.5 right-1 px-1.5 py-0.2 rounded-full bg-white/10 border border-white/15 text-[8px] font-bold text-slate-300">Soon</span>
+            <span class="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center text-violet-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.77a16 16 0 0 0 6 6l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </span>
+            <span class="text-[10px] font-medium text-slate-300">Pay Bills</span>
+          </button>
+          <button type="button" onclick="openComingSoon('Marketplace')" class="relative flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-white/5 transition active:scale-95">
+            <span class="absolute -top-0.5 right-1 px-1.5 py-0.2 rounded-full bg-white/10 border border-white/15 text-[8px] font-bold text-slate-300">Soon</span>
+            <span class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </span>
+            <span class="text-[10px] font-medium text-slate-300">Market</span>
+          </button>
+          <button type="button" onclick="openComingSoon('Invoice')" class="relative flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-white/5 transition active:scale-95">
+            <span class="absolute -top-0.5 right-1 px-1.5 py-0.2 rounded-full bg-white/10 border border-white/15 text-[8px] font-bold text-slate-300">Soon</span>
+            <span class="w-10 h-10 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/25 flex items-center justify-center text-fuchsia-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <span class="text-[10px] font-medium text-slate-300">Invoice</span>
+          </button>
+          <button type="button" onclick="openComingSoon('Bulk SMS')" class="relative flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-white/5 transition active:scale-95">
+            <span class="absolute -top-0.5 right-1 px-1.5 py-0.2 rounded-full bg-white/10 border border-white/15 text-[8px] font-bold text-slate-300">Soon</span>
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <span class="text-[10px] font-medium text-slate-300">Bulk SMS</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Referral Link Card -->
+      <div class="w-full rounded-2xl bg-card border border-white/5 p-3.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 shrink-0 rounded-full bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-300">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[10px] text-slate-400">Your referral link</p>
+            <p id="referralLinkDisplay" class="text-[11px] font-bold text-white truncate">/?ref=user</p>
+          </div>
+        </div>
+        <button type="button" onclick="copyReferralLink()" class="w-9 h-9 shrink-0 rounded-full brand-gradient text-white flex items-center justify-center glow-btn active:scale-95 transition" aria-label="Copy referral link">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+      </div>
+
+      <!-- Top Weekly Earners Card -->
+      <div class="w-full rounded-2xl bg-card border border-white/5 p-4 text-center shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot shrink-0"></span>
+            <span id="weeklyRangeLabel" class="text-[10px] font-bold uppercase tracking-wider text-violet-300 truncate">Updates Weekly</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[9px] font-semibold text-slate-300 shrink-0">Resets every Monday</span>
+        </div>
+        <h3 class="text-base font-extrabold text-white">Top Weekly Earners</h3>
+        <p class="text-xs text-slate-400 mt-1 mb-3.5">Climb the weekly leaderboard every Monday reset.</p>
+        <div id="topEarnersPreview" class="space-y-2 mb-4 text-left"></div>
+        <button type="button" onclick="openModal('leaderboardModal')" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          View Top Earners
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 4: EARNING PLANS
+    ========================================================== -->
+    <section id="view-plans" class="hidden view-section flex-1 flex flex-col w-full overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 space-y-4">
+      <div class="flex items-end justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-violet-400">High-Speed Plans</span>
+          <h2 class="text-xl font-extrabold text-white">Earning Plans</h2>
+        </div>
+        <span class="text-[10px] px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300">4–7 Day Cycles</span>
+      </div>
+
+      <div id="plansContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 5: VELRUSH SPIN (NO DEMO CONTROLS)
+    ========================================================== -->
+    <section id="view-velrush" class="hidden view-section flex-1 flex flex-col w-full overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-violet-400">Monday 11PM–1AM WAT</span>
+            <button type="button" onclick="openVelRushLockModal()" class="velrush-lock-badge px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-300">🔒 Locked</button>
+          </div>
+          <h2 class="text-xl font-extrabold text-white">VelRush Wheel</h2>
+        </div>
+        <button type="button" onclick="openModal('velrushInfoModal')" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-blue-300 hover:bg-white/10 shrink-0">
+          How it works
+        </button>
+      </div>
+
+      <!-- Countdown Bar -->
+      <div class="rounded-2xl bg-card border border-violet-500/25 p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[10px] text-slate-400">Window status</p>
+          <p class="countdown-text text-xs font-bold font-mono text-white">--d --h --m --s</p>
+        </div>
+        <button type="button" onclick="openVelRushLockModal()" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-violet-300 active:scale-95 transition shrink-0">
+          Schedule ▸
+        </button>
+      </div>
+
+      <!-- 1st Spin Bonus Badge -->
+      <div id="firstSpinBadge" class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2 flex items-center justify-between text-xs">
+        <span class="font-semibold text-emerald-300">🎁 1st Spin Bonus Active</span>
+        <span class="px-2 py-0.5 rounded-full bg-emerald-500 text-midnight text-[10px] font-extrabold">2× GUARANTEED</span>
+      </div>
+
+      <!-- Interactive Wheel Container -->
+      <div class="rounded-3xl bg-card border border-white/10 p-5 flex flex-col items-center relative overflow-hidden">
+        <div class="relative w-64 h-64 flex items-center justify-center">
+          <div class="absolute -top-2 z-20 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-white drop-shadow-[0_4px_10px_rgba(124,58,237,0.8)]"></div>
+          <svg id="wheelSvg" viewBox="0 0 240 240" class="w-full h-full drop-shadow-[0_0_25px_rgba(124,58,237,0.3)]"></svg>
+          <button type="button" onclick="openVelRushLockModal()" class="absolute w-14 h-14 rounded-full bg-midnight border-4 border-violet-500 flex items-center justify-center shadow-xl z-10" aria-label="VelRush status">
+            <span class="text-xs font-extrabold brand-gradient-text">VEL</span>
+          </button>
+        </div>
+
+        <div id="spinResultBox" class="mt-3 min-h-[24px] text-center text-xs text-slate-300"></div>
+
+        <!-- Stake Selector & Custom Input -->
+        <div class="w-full mt-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-medium text-slate-400">Select Stake (₦)</span>
+            <span class="text-[11px] text-slate-300">Balance: <strong id="velrushBal" class="text-white">₦300.00</strong></span>
+          </div>
+          <div class="relative mb-2.5">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-violet-300">₦</span>
+            <input id="customStakeInput" type="number" min="100" step="50" value="300" oninput="handleCustomStakeInput(this.value)" placeholder="Enter custom amount (₦)" class="w-full pl-8 pr-4 py-2.5 rounded-full bg-midnight border border-white/10 focus:border-violet-500 text-xs font-semibold text-white placeholder-slate-500 outline-none transition" />
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="selectStake(100)" data-stake="100" class="stake-pill py-2 rounded-full text-xs font-bold border border-white/10 bg-midnight text-slate-300">₦100</button>
+            <button type="button" onclick="selectStake(300)" data-stake="300" class="stake-pill py-2 rounded-full text-xs font-bold border border-violet-500 bg-violet-500/20 text-white">₦300</button>
+            <button type="button" onclick="selectStake(500)" data-stake="500" class="stake-pill py-2 rounded-full text-xs font-bold border border-white/10 bg-midnight text-slate-300">₦500</button>
+            <button type="button" onclick="selectStake(1000)" data-stake="1000" class="stake-pill py-2 rounded-full text-xs font-bold border border-white/10 bg-midnight text-slate-300">₦1,000</button>
           </div>
         </div>
 
-        <div class="section-title">Quick Plans</div>
-        <div class="plan-grid" id="home-plan-grid"></div>
-
-        <div class="section-title">Recent Activity</div>
-        <div class="card" id="home-tx-list">
-          <p class="muted">No transactions yet.</p>
-        </div>
+        <button type="button" id="spinBtn" onclick="spinWheel()" class="w-full mt-4 py-3.5 rounded-full brand-gradient text-white text-sm font-extrabold glow-btn active:scale-[0.98] transition disabled:opacity-50">
+          SPIN NOW
+        </button>
       </div>
 
-      <!-- PLANS / ADD FUNDS TAB -->
-      <div id="section-plans" class="section">
-        <div class="section-title" style="margin-top:4px;">Add Funds — Choose a Plan</div>
-        <p class="muted" style="margin-bottom:14px;">Select a tier to open our secure hosted checkout and automatically log your order.</p>
-        <div class="plan-grid" id="all-plan-grid"></div>
-        <div class="card">
-          <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Need Payment Confirmation?</div>
-          <p class="muted" style="margin-bottom:10px;">Send your receipt reference to our official Telegram support.</p>
-          <a href="https://t.me/veltrixpay_support" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="display:block; text-align:center; text-decoration:none;">Message @veltrixpay_support</a>
+      <!-- Recent Spins History -->
+      <div class="rounded-2xl bg-card border border-white/5 p-4">
+        <h3 class="text-xs font-bold text-white mb-2.5">Recent Spins</h3>
+        <div id="spinHistory" class="space-y-2 text-xs text-slate-400">
+          <p class="text-[11px] text-slate-500 italic">No spins yet in this session.</p>
         </div>
       </div>
+    </section>
 
-      <!-- HISTORY TAB -->
-      <div id="section-history" class="section">
-        <div class="section-title" style="margin-top:4px;">Transaction History</div>
-        <div class="card" id="full-tx-list">
-          <p class="muted">Loading transactions...</p>
+    <!-- =========================================================
+         VIEW 6: PROFILE / SETTINGS
+    ========================================================== -->
+    <section id="view-profile" class="hidden view-section flex-1 flex flex-col w-full overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold text-white">Settings</h2>
+          <p class="text-xs text-slate-400">Manage your account and payout bank</p>
         </div>
+        <button type="button" onclick="handleLogout()" class="w-9 h-9 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center active:scale-95 transition" aria-label="Logout">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
       </div>
 
-      <!-- PROFILE TAB -->
-      <div id="section-profile" class="section">
-        <div class="section-title" style="margin-top:4px;">Account &amp; Referrals</div>
-        <div class="card">
-          <div style="font-weight:700; font-size:15px;" id="profile-name">—</div>
-          <div class="muted" id="profile-email">—</div>
-          <div style="margin-top:14px; font-size:12px; font-weight:600; color:var(--text-muted);">Your Referral Code</div>
-          <div class="ref-box">
-            <span id="profile-ref-code">—</span>
-            <button type="button" class="icon-btn" onclick="copyRefCode()">Copy</button>
+      <!-- Tabbed Pills -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="switchProfileTab('profile')" data-ptab="profile" class="ptab-btn py-2.5 rounded-full text-xs font-bold brand-gradient text-white glow-btn transition">Profile</button>
+        <button type="button" onclick="switchProfileTab('payout')" data-ptab="payout" class="ptab-btn py-2.5 rounded-full text-xs font-semibold bg-card border border-white/10 text-slate-300 transition">Payout</button>
+        <button type="button" onclick="switchProfileTab('security')" data-ptab="security" class="ptab-btn py-2.5 rounded-full text-xs font-semibold bg-card border border-white/10 text-slate-300 transition">Security</button>
+      </div>
+
+      <!-- Profile Tab -->
+      <div id="ptab-profile" class="rounded-3xl bg-card border border-white/10 p-5 space-y-4">
+        <div class="flex flex-col items-center">
+          <div class="relative">
+            <input id="avatarFileInput" type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
+            <button type="button" onclick="document.getElementById('avatarFileInput').click()" class="relative block w-20 h-20 rounded-full brand-gradient p-[3px] active:scale-95 transition" aria-label="Change profile picture">
+              <div class="w-full h-full rounded-full bg-[#191928] flex items-center justify-center text-2xl font-extrabold text-white avatar-initials overflow-hidden">VP</div>
+            </button>
+            <button type="button" onclick="document.getElementById('avatarFileInput').click()" class="absolute bottom-0 right-0 w-7 h-7 rounded-full brand-gradient border-2 border-card flex items-center justify-center text-white shadow-lg active:scale-90 transition" aria-label="Upload photo">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+          </div>
+          <button id="removeAvatarBtn" type="button" onclick="removeAvatar()" class="hidden mt-2 text-[10px] font-semibold text-rose-400 hover:text-rose-300 transition">
+            Remove photo
+          </button>
+          <span class="mt-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-[11px] font-bold text-violet-300 username-display">@user</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">First name</label>
+            <input id="profFirst" type="text" value="" placeholder="First name" class="w-full px-3.5 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Last name</label>
+            <input id="profLast" type="text" value="" placeholder="Last name" class="w-full px-3.5 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Email address</label>
+          <input id="profEmail" type="email" value="" placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Phone number</label>
+          <input id="profPhone" type="tel" value="" placeholder="08012345678" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+        </div>
+        <button type="button" onclick="saveProfile()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          Save Profile Details
+        </button>
+      </div>
+
+      <!-- Payout Tab -->
+      <div id="ptab-payout" class="hidden rounded-3xl bg-card border border-white/10 p-5 space-y-4">
+        <div id="savedBankCard" class="hidden rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-violet-300">Saved Payout Bank</p>
+            <p id="savedBankName" class="text-xs font-extrabold text-white mt-0.5 truncate">—</p>
+            <p id="savedBankMeta" class="text-[11px] text-slate-300 truncate">—</p>
+          </div>
+          <span class="w-8 h-8 shrink-0 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">✓</span>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Nigerian Bank</label>
+          <select id="payoutBankSelect" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white outline-none focus:border-violet-500">
+            <option value="">Select your bank</option>
+            <option value="OPay">OPay</option>
+            <option value="PalmPay">PalmPay</option>
+            <option value="Kuda MFB">Kuda MFB</option>
+            <option value="Moniepoint MFB">Moniepoint MFB</option>
+            <option value="GTBank">GTBank</option>
+            <option value="Access Bank">Access Bank</option>
+            <option value="Zenith Bank">Zenith Bank</option>
+            <option value="First Bank">First Bank</option>
+            <option value="UBA">UBA</option>
+            <option value="Fidelity Bank">Fidelity Bank</option>
+            <option value="Stanbic IBTC">Stanbic IBTC</option>
+            <option value="Sterling Bank">Sterling Bank</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Account Number (10 digits)</label>
+          <input id="payoutAccountNumber" type="tel" inputmode="numeric" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="0123456789" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Account Name</label>
+          <input id="payoutAccountName" type="text" placeholder="Enter account holder name" class="w-full px-4 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+        </div>
+        <button type="button" onclick="savePayoutBank()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          Save Payout Bank
+        </button>
+      </div>
+
+      <!-- Security Tab -->
+      <div id="ptab-security" class="hidden rounded-3xl bg-card border border-white/10 p-5 space-y-5">
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-white">Change Password</h3>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Current Password</label>
+            <div class="relative">
+              <input id="secCurrentPw" type="password" placeholder="Enter current password" class="w-full pl-4 pr-10 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+              <button type="button" onclick="togglePassword('secCurrentPw')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle current password">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">New Password</label>
+            <div class="relative">
+              <input id="secNewPw" type="password" placeholder="Choose new password" class="w-full pl-4 pr-10 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+              <button type="button" onclick="togglePassword('secNewPw')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle new password">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Confirm New Password</label>
+            <div class="relative">
+              <input id="secConfirmPw" type="password" placeholder="Confirm new password" class="w-full pl-4 pr-10 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+              <button type="button" onclick="togglePassword('secConfirmPw')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle confirm password">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" onclick="updateSecurityPassword()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+            Update Password
+          </button>
+        </div>
+
+        <div class="border-t border-white/10 pt-4 space-y-3">
+          <h3 class="text-xs font-bold text-white">4-Digit Transaction PIN</h3>
+          <div class="flex items-center gap-2.5">
+            <input id="secPinInput" type="password" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="••••" class="flex-1 px-4 py-2.5 rounded-full bg-midnight border border-white/10 text-xs text-white tracking-[0.4em] text-center placeholder-slate-500 outline-none focus:border-violet-500" />
+            <button type="button" onclick="saveTransactionPin()" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition shrink-0">
+              Save PIN
+            </button>
           </div>
         </div>
 
-        <div class="card">
-          <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Telegram Support</div>
-          <p class="muted" style="margin-bottom:12px;">Official support is handled exclusively on Telegram.</p>
-          <a href="https://t.me/veltrixpay_support" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="display:block; text-align:center; text-decoration:none; margin-bottom:10px;">Open @veltrixpay_support</a>
-          <button type="button" class="btn-secondary" style="color:var(--danger); border-color:rgba(239,68,68,0.35);" onclick="vpSignOut()">Sign Out</button>
+        <div class="border-t border-white/10 pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-white">Two-Factor Auth (2FA)</p>
+              <p class="text-[10px] text-slate-400">Extra security for withdrawals</p>
+            </div>
+            <button type="button" id="toggle2FABtn" onclick="toggleSecuritySwitch('2fa')" class="w-11 h-6 rounded-full bg-white/10 p-1 transition relative" aria-label="Toggle 2FA">
+              <span id="toggle2FAKnob" class="block w-4 h-4 rounded-full bg-white transition-transform translate-x-0"></span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-white">New Login Alerts</p>
+              <p class="text-[10px] text-slate-400">Get notified on new device sign-ins</p>
+            </div>
+            <button type="button" id="toggleLoginAlertsBtn" onclick="toggleSecuritySwitch('loginAlerts')" class="w-11 h-6 rounded-full bg-violet-600 p-1 transition relative" aria-label="Toggle login alerts">
+              <span id="toggleLoginAlertsKnob" class="block w-4 h-4 rounded-full bg-white transition-transform translate-x-5"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         FLOATING BOTTOM NAVIGATION
+    ========================================================== -->
+    <nav id="bottomNav" class="hidden absolute bottom-4 left-4 right-4 z-40 glass-nav rounded-full p-1.5 grid grid-cols-4 gap-1 shadow-2xl">
+      <button type="button" onclick="navigate('dashboard')" data-nav="dashboard" class="bnav-btn flex flex-col items-center justify-center py-2 rounded-full text-violet-300 bg-violet-500/20 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Home</span>
+      </button>
+      <button type="button" onclick="navigate('plans')" data-nav="plans" class="bnav-btn flex flex-col items-center justify-center py-2 rounded-full text-slate-400 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Plans</span>
+      </button>
+      <button type="button" onclick="navigate('velrush')" data-nav="velrush" class="bnav-btn relative flex flex-col items-center justify-center py-2 rounded-full text-slate-400 transition">
+        <span class="velrush-lock-icon absolute top-1 right-4 text-[10px]">🔒</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span class="text-[10px] font-semibold mt-0.5">VelRush</span>
+      </button>
+      <button type="button" onclick="navigate('profile', 'profile')" data-nav="profile" class="bnav-btn flex flex-col items-center justify-center py-2 rounded-full text-slate-400 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Profile</span>
+      </button>
+    </nav>
+
+    <!-- =========================================================
+         SLIDE-OUT NAVIGATION DRAWER
+    ========================================================== -->
+    <div id="drawerOverlay" onclick="toggleDrawer(false)" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 opacity-0"></div>
+    <aside id="drawerPanel" class="absolute top-0 left-0 bottom-0 w-[80%] max-w-[300px] bg-card border-r border-white/10 z-[60] -translate-x-full flex flex-col">
+      <div class="p-4 flex items-center justify-between border-b border-white/5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl brand-gradient flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5L12 19L19.5 6.5H15.2L12 12.2L8.8 6.5H4.5Z" fill="currentColor"/></svg>
+          </div>
+          <span class="text-sm font-extrabold">Veltrix <span class="brand-gradient-text">Pay</span></span>
+        </div>
+        <button type="button" onclick="toggleDrawer(false)" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-300" aria-label="Close menu">✕</button>
+      </div>
+
+      <div class="p-4">
+        <div class="rounded-2xl bg-midnight border border-white/10 p-3 flex items-center gap-3">
+          <div class="w-11 h-11 shrink-0 rounded-full brand-gradient p-[2px]">
+            <div class="w-full h-full rounded-full bg-[#191928] flex items-center justify-center text-sm font-extrabold text-white avatar-initials overflow-hidden">VP</div>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white username-display truncate">@user</p>
+            <p class="text-[10px] text-violet-300 active-plan-badge-short truncate">Starter Plan</p>
+          </div>
         </div>
       </div>
 
-      <!-- BOTTOM NAV -->
-      <nav class="bottom-nav">
-        <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
-          <span class="nav-dot">H</span>Home
+      <div class="flex-1 overflow-y-auto no-scrollbar px-3 space-y-1 text-xs">
+        <button type="button" onclick="toggleDrawer(false); navigate('dashboard')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full brand-gradient text-white font-bold">
+          <span>⊞</span> <span>Dashboard</span>
         </button>
-        <button type="button" class="nav-btn" data-tab="plans" onclick="switchTab('plans')">
-          <span class="nav-dot">+</span>Add Funds
+        <button type="button" onclick="toggleDrawer(false); navigate('plans')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>◈</span> <span>Earning Plans</span>
         </button>
-        <button type="button" class="nav-btn" data-tab="history" onclick="switchTab('history')">
-          <span class="nav-dot">≡</span>History
+        <button type="button" onclick="toggleDrawer(false); navigate('velrush')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span class="flex items-center gap-3"><span>⚡</span> <span>VelRush Spin</span></span>
+          <span class="velrush-lock-icon text-[11px]">🔒</span>
         </button>
-        <button type="button" class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
-          <span class="nav-dot">U</span>Profile
+        <button type="button" onclick="toggleDrawer(false); navigate('profile', 'profile')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>⚙</span> <span>Settings</span>
         </button>
-      </nav>
+        <button type="button" onclick="toggleDrawer(false); openModal('depositModal')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>💳</span> <span>Deposit</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openModal('withdrawModal')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>💸</span> <span>Withdraw</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openModal('leaderboardModal')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>🏆</span> <span>Top Weekly Earners</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openModal('velrushInfoModal')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>ℹ</span> <span>How VelRush Works</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openComingSoon('Pay Bills')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>Pay Bills</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-slate-300">Soon</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openComingSoon('Marketplace')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>Marketplace</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-slate-300">Soon</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openComingSoon('Invoice')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>Invoice</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-slate-300">Soon</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(false); openComingSoon('Bulk SMS')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-slate-300 hover:bg-white/5">
+          <span>Bulk SMS</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-slate-300">Soon</span>
+        </button>
+      </div>
+
+      <div class="p-4 border-t border-white/10">
+        <button type="button" onclick="handleLogout()" class="w-full py-2.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold active:scale-95 transition">
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- =========================================================
+         MODALS
+    ========================================================== -->
+    <!-- Notifications Modal -->
+    <div id="notificationsModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full max-h-[82%] flex flex-col rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="text-base font-extrabold text-white">Notifications</h3>
+            <p class="text-[10px] text-slate-400">Account, deposit &amp; withdrawal updates</p>
+          </div>
+          <button type="button" onclick="closeModal('notificationsModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div id="notificationsList" class="flex-1 overflow-y-auto no-scrollbar space-y-2"></div>
+        <button type="button" onclick="markAllNotificationsRead()" class="w-full py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-bold shrink-0 transition">
+          Mark all as read
+        </button>
+      </div>
     </div>
+
+    <!-- How VelRush Works Modal -->
+    <div id="velrushInfoModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-violet-500/35 p-5 shadow-2xl space-y-3.5 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-white">⚡ How VelRush Works</h3>
+          <button type="button" onclick="closeModal('velrushInfoModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div class="rounded-2xl bg-midnight border border-white/10 p-3.5 space-y-2 text-slate-300 leading-relaxed">
+          <p><strong class="text-white">Window:</strong> Mondays, 11:00 PM – 1:00 AM WAT.</p>
+          <p><strong class="text-white">Stake:</strong> Minimum ₦100 using custom input or quick presets.</p>
+          <p><strong class="text-white">Multipliers:</strong> 0.3×, 0.5×, 1×, 1.3×, 2×, 3×, 5×, 10×.</p>
+          <p><strong class="text-emerald-400">1st Spin Bonus:</strong> Guaranteed 2× multiplier on your first spin.</p>
+        </div>
+        <button type="button" onclick="closeModal('velrushInfoModal')" class="w-full py-2.5 rounded-full brand-gradient text-white text-xs font-bold glow-btn">
+          Got It
+        </button>
+      </div>
+    </div>
+
+    <!-- VelRush Locked Modal -->
+    <div id="velrushLockModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-amber-500/35 p-5 shadow-2xl space-y-3.5 text-center">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">🔒</div>
+        <div>
+          <h3 class="text-base font-extrabold text-white">VelRush Is Locked</h3>
+          <p class="text-xs text-slate-400 mt-1">Opens every Monday from 11:00 PM to 1:00 AM WAT.</p>
+          <p class="countdown-text mt-2 text-sm font-extrabold font-mono text-violet-300">--d --h --m --s</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeModal('velrushLockModal'); openModal('velrushInfoModal')" class="py-2.5 rounded-full bg-white/5 border border-white/10 text-white text-xs font-semibold">
+            How it works
+          </button>
+          <button type="button" onclick="closeModal('velrushLockModal')" class="py-2.5 rounded-full brand-gradient text-white text-xs font-bold glow-btn">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deposit Modal -->
+    <div id="depositModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-white">Deposit Funds</h3>
+            <p class="text-[10px] text-slate-400">Fund your Naira wallet instantly</p>
+          </div>
+          <button type="button" onclick="closeModal('depositModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1.5">Amount (₦)</label>
+          <input id="depositAmountInput" type="number" min="100" step="100" value="5000" placeholder="Enter amount (₦)" class="w-full px-4 py-3 rounded-full bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="document.getElementById('depositAmountInput').value=1000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦1,000</button>
+          <button type="button" onclick="document.getElementById('depositAmountInput').value=3000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦3,000</button>
+          <button type="button" onclick="document.getElementById('depositAmountInput').value=5000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦5,000</button>
+          <button type="button" onclick="document.getElementById('depositAmountInput').value=15000" class="py-2 rounded-full bg-midnight border border-white/10 text-xs font-semibold text-slate-300">₦15,000</button>
+        </div>
+        <button type="button" onclick="confirmDeposit()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          Proceed to Deposit
+        </button>
+      </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="withdrawModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-white">Withdraw Funds</h3>
+          <button type="button" onclick="closeModal('withdrawModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div class="rounded-2xl bg-midnight p-3 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Available Balance</span>
+          <span id="withdrawModalBal" class="font-bold text-white">₦300.00</span>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1.5">Amount to withdraw (₦)</label>
+          <input id="withdrawAmountInput" type="number" min="100" value="300" placeholder="Enter amount (₦)" class="w-full px-4 py-3 rounded-full bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
+        </div>
+        <button type="button" onclick="confirmWithdrawal()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          Request Withdrawal
+        </button>
+      </div>
+    </div>
+
+    <!-- Plan Confirmation Modal (Zero Profit labels) -->
+    <div id="planModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="pmTitle" class="text-base font-extrabold text-white">Confirm Plan</h3>
+          <button type="button" onclick="closeModal('planModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div class="rounded-2xl bg-midnight p-4 space-y-2 text-xs">
+          <div class="flex justify-between"><span class="text-slate-400">Entry Amount</span><span id="pmEntry" class="font-bold text-white">₦0</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Daily Return</span><span id="pmDaily" class="font-bold text-emerald-400">$0.00</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Maturity Cycle</span><span id="pmDays" class="font-bold text-white">0 days</span></div>
+          <div class="flex justify-between border-t border-white/10 pt-2 mt-2"><span class="text-slate-300 font-semibold">Total Return</span><span id="pmTotal" class="font-extrabold text-violet-300">₦0</span></div>
+        </div>
+        <button type="button" onclick="confirmPlanActivation()" class="w-full py-3 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+          Activate Plan
+        </button>
+      </div>
+    </div>
+
+    <!-- Coming Soon Modal -->
+    <div id="comingSoonModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-white/15 p-5 shadow-2xl text-center space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-300">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/30 text-[10px] font-bold text-violet-300 uppercase tracking-wider mb-2">Coming Soon</span>
+          <h3 id="comingSoonTitle" class="text-base font-extrabold text-white">Feature Coming Soon</h3>
+          <p id="comingSoonMsg" class="text-xs text-slate-400 mt-1.5 leading-relaxed">This feature is coming soon. Explore Earning Plans and VelRush Spin for now!</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="closeModal('comingSoonModal'); navigate('plans')" class="py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold transition">
+            View Plans
+          </button>
+          <button type="button" onclick="closeModal('comingSoonModal'); navigate('velrush')" class="py-2.5 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+            Open VelRush
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="leaderboardModal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full rounded-3xl bg-card border border-white/15 p-5 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between mb-1">
+          <div>
+            <h3 class="text-base font-extrabold text-white">🏆 Top Weekly Earners</h3>
+            <p id="leaderboardModalWeekLabel" class="text-[10px] text-violet-300 font-semibold mt-0.5">Resets every Monday</p>
+          </div>
+          <button type="button" onclick="closeModal('leaderboardModal')" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div id="leaderboardList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+
   </div>
 
   <script>
-    // Supabase configuration
-    const SUPABASE_URL = "https://mrrbhgnjuuvhlkijxvtf.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_7zNQoJHxTi1DG0Yv3Ww2aw_gx4UVPb-";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    // Mapped IdentifyOrg checkout links (never displayed as raw URLs in the UI)
-    const PLAN_PAYMENT_LINKS = {
-      Starter: "https://IdentifyOrg.com/pay/mp_f9b016691a5cc929b59a",
-      Bronze: "https://IdentifyOrg.com/pay/mp_35f09530b62711f796d6",
-      Silver: "https://IdentifyOrg.com/pay/mp_29352420397e12cabe49",
-      Gold: "https://IdentifyOrg.com/pay/mp_7db0777a50f14fb9db74",
-      Platinum: "https://IdentifyOrg.com/pay/mp_46c29d1702e3ac15cfbf",
-      Elite: "https://IdentifyOrg.com/pay/mp_29f25415e55ebb462b4f"
-    };
-
-    const PLANS = [
-      { key: "Starter", name: "Starter Plan", amount: 1000, cycle: "4-day cycle" },
-      { key: "Bronze", name: "Bronze Plan", amount: 3000, cycle: "4-day cycle" },
-      { key: "Silver", name: "Silver Plan", amount: 5000, cycle: "5-day cycle" },
-      { key: "Gold", name: "Gold Plan", amount: 10000, cycle: "6-day cycle" },
-      { key: "Platinum", name: "Platinum Plan", amount: 15000, cycle: "7-day cycle" },
-      { key: "Elite", name: "Elite Plan", amount: 25000, cycle: "7-day cycle" }
+    // =========================================================
+    // WEEKLY TOP EARNERS (Edit names & ₦ amounts here every Monday)
+    // =========================================================
+    const WEEKLY_TOP_EARNERS = [
+      { rank: 1, username: '@chinedu_o', amountNGN: 185400 },
+      { rank: 2, username: '@zainab_b', amountNGN: 142800 },
+      { rank: 3, username: '@tunde_ade', amountNGN: 118500 },
+      { rank: 4, username: '@amaka_k', amountNGN: 94200 },
+      { rank: 5, username: '@ibrahim_m', amountNGN: 76900 }
     ];
 
-    let currentProfile = null;
+    // =========================================================
+    // EARNING PLANS (₦ Entry & Total Return, $ Daily Return, zero Profit labels)
+    // =========================================================
+    const PLANS = [
+      { id: 'starter',  name: 'Starter',  entryNGN: 1000,  daily: 0.88, days: 4, totalNGN: 3753,  perk: 'Basic access',                      badge: '' },
+      { id: 'bronze',   name: 'Bronze',   entryNGN: 3000,  daily: 2.15, days: 5, totalNGN: 11570, perk: '1× referral boost',                 badge: '' },
+      { id: 'silver',   name: 'Silver',   entryNGN: 5000,  daily: 3.60, days: 5, totalNGN: 19370, perk: 'Slight daily bonus',                badge: 'Popular' },
+      { id: 'gold',     name: 'Gold',     entryNGN: 9000,  daily: 5.50, days: 6, totalNGN: 42350, perk: 'Priority withdrawal',               badge: '' },
+      { id: 'platinum', name: 'Platinum', entryNGN: 15000, daily: 9.35, days: 6, totalNGN: 71990, perk: 'VIP badge + instant tasks',         badge: 'VIP' },
+      { id: 'elite',    name: 'Elite',    entryNGN: 25000, daily: 9.86, days: 7, totalNGN: 74925, perk: 'Fastest payout + leaderboard entry', badge: 'Best Value' }
+    ];
+
+    // =========================================================
+    // VELRUSH 8-SLICE MULTIPLIERS
+    // =========================================================
+    const SEGMENTS = [
+      { label: '0.3×', value: 0.3, color: '#1E293B' },
+      { label: '0.5×', value: 0.5, color: '#334155' },
+      { label: '1×',   value: 1,   color: '#2563EB' },
+      { label: '1.3×', value: 1.3, color: '#4F46E5' },
+      { label: '2×',   value: 2,   color: '#7C3AED' },
+      { label: '3×',   value: 3,   color: '#10B981' },
+      { label: '5×',   value: 5,   color: '#F59E0B' },
+      { label: '10×',  value: 10,  color: '#EF4444' }
+    ];
+
+    // =========================================================
+    // GLOBAL STATE
+    // =========================================================
+    const state = {
+      loggedIn: false,
+      authMode: 'signup',
+      hideBalance: false,
+      balanceNGN: 300.00,
+      username: 'user',
+      avatarDataUrl: null,
+      twoFactorEnabled: false,
+      loginAlertsEnabled: true,
+      activePlan: { name: 'Starter', days: 4 },
+      selectedPlanTemp: null,
+      firstSpinDone: false,
+      stake: 300,
+      wheelRotation: 0,
+      spinning: false,
+      spinHistory: [],
+      notifications: [
+        {
+          id: 1,
+          type: 'welcome',
+          title: 'Account Ready',
+          message: 'Welcome to Veltrix Pay. Your Naira wallet is active.',
+          time: 'Just now',
+          read: false
+        }
+      ]
+    };
+
+    function formatNGN(amount) {
+      return '₦' + Number(amount || 0).toLocaleString('en-NG', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // =========================================================
+    // TOAST, MODALS, DRAWER & NAVIGATION
+    // =========================================================
+    let toastTimer = null;
 
     function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3200);
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMsg');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2800);
     }
 
-    function formatNaira(num) {
-      return "₦" + Number(num || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function switchAuthTab(mode) {
-      const isLogin = mode === "login";
-      document.getElementById("tab-login").classList.toggle("active", isLogin);
-      document.getElementById("tab-signup").classList.toggle("active", !isLogin);
-      document.getElementById("login-form").classList.toggle("hidden", !isLogin);
-      document.getElementById("signup-form").classList.toggle("hidden", isLogin);
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      document.getElementById("section-" + tab).classList.add("active");
-      document.querySelectorAll(".nav-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.tab === tab);
-      });
-      if (tab === "history") refreshTransactions();
-    }
-
-    function renderPlans() {
-      const makeCard = (p) => `
-        <div class="plan-card">
-          <div class="plan-name">${p.key}</div>
-          <div class="plan-price">₦${p.amount.toLocaleString("en-NG")}</div>
-          <div class="plan-sub">${p.cycle}</div>
-          <button type="button" class="plan-btn" onclick="startPlanCheckout('${p.key}', ${p.amount})">Add Funds</button>
-        </div>`;
-      document.getElementById("home-plan-grid").innerHTML = PLANS.slice(0, 4).map(makeCard).join("");
-      document.getElementById("all-plan-grid").innerHTML = PLANS.map(makeCard).join("");
-    }
-
-    async function vpSignUp(email, password, fullName, referredBy = null) {
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) return { error };
-      const refCode = "VP" + Math.random().toString(36).substring(2, 8).toUpperCase();
-      const { error: profileErr } = await sb.from("profiles").insert({
-        id: data.user.id,
-        email,
-        full_name: fullName,
-        referral_code: refCode,
-        referred_by: referredBy || null,
-        balance: 300,
-        active_plan: null
-      });
-      return { data, error: profileErr };
-    }
-
-    async function vpSignIn(email, password) {
-      return await sb.auth.signInWithPassword({ email, password });
-    }
-
-    async function vpSignOut() {
-      await sb.auth.signOut();
-      currentProfile = null;
-      document.getElementById("main-app").classList.add("hidden");
-      document.getElementById("auth-screen").classList.remove("hidden");
-      showToast("Signed out.");
-    }
-
-    async function vpLoadProfile() {
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return null;
-      const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
-      return data;
-    }
-
-    async function vpCreateTransaction(type, amount, reference) {
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return { error: { message: "Not logged in" } };
-      return await sb.from("transactions").insert({
-        user_id: user.id,
-        type,
-        amount,
-        reference,
-        status: "pending"
-      });
-    }
-
-    async function vpGetTransactions() {
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return [];
-      const { data } = await sb
-        .from("transactions")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-      return data || [];
-    }
-
-    async function handleLogin(e) {
-      e.preventDefault();
-      const btn = document.getElementById("login-btn");
-      btn.disabled = true;
-      btn.textContent = "Signing in...";
-      const email = document.getElementById("login-email").value.trim();
-      const password = document.getElementById("login-password").value;
-      const { error } = await vpSignIn(email, password);
-      btn.disabled = false;
-      btn.textContent = "Sign In";
-      if (error) {
-        showToast(error.message || "Sign in failed.");
-        return;
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      if (id === 'leaderboardModal') renderWeeklyTopEarners();
+      if (id === 'withdrawModal') {
+        const bal = document.getElementById('withdrawModalBal');
+        if (bal) bal.textContent = formatNGN(state.balanceNGN);
       }
-      await bootApp();
     }
 
-    async function handleSignup(e) {
-      e.preventDefault();
-      const btn = document.getElementById("signup-btn");
-      btn.disabled = true;
-      btn.textContent = "Creating account...";
-      const fullName = document.getElementById("signup-name").value.trim();
-      const email = document.getElementById("signup-email").value.trim();
-      const password = document.getElementById("signup-password").value;
-      const ref = document.getElementById("signup-ref").value.trim() || null;
-      const { error } = await vpSignUp(email, password, fullName, ref);
-      btn.disabled = false;
-      btn.textContent = "Create Account & Get ₦300 Bonus";
-      if (error) {
-        showToast(error.message || "Could not create account.");
-        return;
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openComingSoon(featureName) {
+      const title = document.getElementById('comingSoonTitle');
+      const msg = document.getElementById('comingSoonMsg');
+      if (title) title.textContent = `${featureName} — Coming Soon`;
+      if (msg) msg.textContent = `${featureName} is launching soon on Veltrix Pay. Explore Earning Plans and VelRush Spin in the meantime.`;
+      openModal('comingSoonModal');
+    }
+
+    function toggleDrawer(open) {
+      const overlay = document.getElementById('drawerOverlay');
+      const panel = document.getElementById('drawerPanel');
+      if (!overlay || !panel) return;
+      if (open) {
+        overlay.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          overlay.classList.remove('opacity-0');
+          overlay.classList.add('opacity-100');
+          panel.classList.remove('-translate-x-full');
+          panel.classList.add('translate-x-0');
+        });
+      } else {
+        overlay.classList.remove('opacity-100');
+        overlay.classList.add('opacity-0');
+        panel.classList.remove('translate-x-0');
+        panel.classList.add('-translate-x-full');
+        setTimeout(() => overlay.classList.add('hidden'), 240);
       }
-      showToast("Account created! Welcome bonus credited.");
-      await bootApp();
     }
 
-    async function startPlanCheckout(planKey, amount) {
-      const checkoutUrl = PLAN_PAYMENT_LINKS[planKey];
-      if (!checkoutUrl) {
-        showToast("Plan checkout unavailable.");
-        return;
+    function navigate(view, subMode) {
+      ['landing', 'auth', 'dashboard', 'plans', 'velrush', 'profile'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== view);
+      });
+
+      const isAppView = ['dashboard', 'plans', 'velrush', 'profile'].includes(view);
+      const header = document.getElementById('appHeader');
+      const bottomNav = document.getElementById('bottomNav');
+      if (header) header.classList.toggle('hidden', !isAppView);
+      if (bottomNav) bottomNav.classList.toggle('hidden', !isAppView);
+
+      if (view === 'auth' && subMode) setAuthMode(subMode);
+      if (view === 'profile' && subMode) switchProfileTab(subMode);
+
+      document.querySelectorAll('.bnav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.classList.toggle('text-violet-300', active);
+        btn.classList.toggle('bg-violet-500/20', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (view === 'dashboard') {
+        renderBalances();
+        renderWeeklyTopEarners();
+        updateUserDisplays();
       }
-      const ref = `VP-${planKey.toUpperCase()}-${Date.now().toString().slice(-6)}`;
-      await vpCreateTransaction(`plan_${planKey.toLowerCase()}`, amount, ref);
-      showToast(`Opening secure checkout for ${planKey} Plan...`);
-      refreshTransactions();
-      window.open(checkoutUrl, "_blank", "noopener,noreferrer");
+      if (view === 'plans') renderPlans();
+      if (view === 'velrush') {
+        renderBalances();
+        syncVelRushLockUI();
+        updateCountdown();
+      }
     }
 
-    async function refreshTransactions() {
-      const txs = await vpGetTransactions();
-      const renderList = (items) => {
-        if (!items.length) return `<p class="muted">No transactions yet.</p>`;
-        return items.map(tx => {
-          const dt = tx.created_at ? new Date(tx.created_at).toLocaleString() : "";
-          const label = (tx.type || "transaction").replace(/_/g, " ");
-          const statusClass = tx.status === "completed" ? "completed" : "";
-          return `
-            <div class="tx-item">
-              <div>
-                <div class="tx-title">${label}</div>
-                <div class="tx-date">${tx.reference || ""} · ${dt}</div>
-              </div>
-              <div>
-                <div class="tx-amount">${formatNaira(tx.amount)}</div>
-                <div class="tx-status ${statusClass}">${tx.status || "pending"}</div>
-              </div>
-            </div>`;
-        }).join("");
+    // =========================================================
+    // AUTH (SIGN UP / SIGN IN) & WELCOME BONUS COUNT-UP
+    // =========================================================
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isSignup = mode === 'signup';
+
+      document.getElementById('signupForm').classList.toggle('hidden', !isSignup);
+      document.getElementById('signinForm').classList.toggle('hidden', isSignup);
+      document.getElementById('authTitle').textContent = isSignup ? 'Create account' : 'Welcome back';
+      document.getElementById('authSubtitle').textContent = isSignup
+        ? 'Start your short-cycle Naira wallet on Veltrix Pay.'
+        : 'Sign in to access your Veltrix Pay dashboard.';
+      document.getElementById('authHeaderToggle').textContent = isSignup ? 'Sign in' : 'Sign up';
+      document.getElementById('authSwitchText').textContent = isSignup ? 'Already have an account?' : "Don't have an account?";
+      document.getElementById('authSwitchLink').textContent = isSignup ? 'Sign in' : 'Create account';
+
+      const tabSu = document.getElementById('tabSignupBtn');
+      const tabSi = document.getElementById('tabSigninBtn');
+      tabSu.className = isSignup
+        ? 'py-2 rounded-full text-xs font-bold brand-gradient text-white transition'
+        : 'py-2 rounded-full text-xs font-semibold text-slate-400 transition';
+      tabSi.className = !isSignup
+        ? 'py-2 rounded-full text-xs font-bold brand-gradient text-white transition'
+        : 'py-2 rounded-full text-xs font-semibold text-slate-400 transition';
+    }
+
+    function toggleAuthMode() {
+      setAuthMode(state.authMode === 'signup' ? 'signin' : 'signup');
+    }
+
+    function togglePassword(inputId) {
+      const input = document.getElementById(inputId);
+      if (input) input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function handleAuthSubmit(event, mode) {
+      event.preventDefault();
+      if (mode === 'signup') {
+        const first = document.getElementById('suFirstName').value.trim();
+        const last = document.getElementById('suLastName').value.trim();
+        const user = document.getElementById('suUsername').value.trim();
+        const email = document.getElementById('suEmail').value.trim();
+        const phone = document.getElementById('suPhone').value.trim();
+
+        state.username = (user || first || 'user').replace(/^@/, '');
+        state.loggedIn = true;
+        state.balanceNGN = 300.00;
+
+        document.getElementById('profFirst').value = first;
+        document.getElementById('profLast').value = last;
+        document.getElementById('profEmail').value = email;
+        document.getElementById('profPhone').value = phone;
+
+        addNotification(
+          'welcome',
+          'Welcome Bonus Credited',
+          '₦300.00 welcome bonus has been credited to your Veltrix Pay wallet.'
+        );
+        updateUserDisplays();
+        navigate('dashboard');
+        animateWelcomeBonus(300.00);
+        showToast('Account created! ₦300.00 welcome bonus credited.');
+      } else {
+        const siUser = document.getElementById('siUser').value.trim();
+        if (siUser) {
+          state.username = (siUser.includes('@') ? siUser.split('@')[0] : siUser).replace(/^@/, '');
+        }
+        state.loggedIn = true;
+        updateUserDisplays();
+        navigate('dashboard');
+        renderBalances();
+        showToast(`Welcome back, @${state.username}!`);
+      }
+    }
+
+    function handleLogout() {
+      state.loggedIn = false;
+      toggleDrawer(false);
+      navigate('landing');
+      showToast('Signed out safely');
+    }
+
+    function animateWelcomeBonus(targetAmount) {
+      const el = document.getElementById('balanceDisplay');
+      if (!el || state.hideBalance) return;
+      const duration = 1400;
+      const startTime = performance.now();
+      el.classList.add('bonus-counting');
+
+      function step(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = formatNGN(targetAmount * eased);
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.textContent = formatNGN(targetAmount);
+          el.classList.remove('bonus-counting');
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // =========================================================
+    // DYNAMIC REFERRAL LINKS
+    // =========================================================
+    function getUserReferralLink() {
+      const origin = (window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:'))
+        ? window.location.origin
+        : 'https://veltrixpay.app';
+      const cleanUser = (state.username || 'user').replace(/^@/, '').toLowerCase();
+      return `${origin}/?ref=${encodeURIComponent(cleanUser)}`;
+    }
+
+    function prefillReferralFromUrl() {
+      try {
+        const ref = new URLSearchParams(window.location.search).get('ref');
+        if (ref) {
+          const refInput = document.getElementById('suRef');
+          if (refInput) refInput.value = ref;
+        }
+      } catch (err) {
+        // Safe fallback for restricted URL environments
+      }
+    }
+
+    function copyReferralLink() {
+      const link = getUserReferralLink();
+      const temp = document.createElement('textarea');
+      temp.value = link;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Referral link copied!');
+      } catch (e) {
+        showToast('Could not copy referral link');
+      }
+      document.body.removeChild(temp);
+    }
+
+    // =========================================================
+    // BALANCES, USER DISPLAYS & AVATAR SYNC
+    // =========================================================
+    function toggleBalanceVisibility() {
+      state.hideBalance = !state.hideBalance;
+      renderBalances();
+    }
+
+    function renderBalances() {
+      const mainBal = document.getElementById('balanceDisplay');
+      const velBal = document.getElementById('velrushBal');
+      const wdBal = document.getElementById('withdrawModalBal');
+      if (mainBal) mainBal.textContent = state.hideBalance ? '₦••••••' : formatNGN(state.balanceNGN);
+      if (velBal) velBal.textContent = formatNGN(state.balanceNGN);
+      if (wdBal) wdBal.textContent = formatNGN(state.balanceNGN);
+    }
+
+    function updateUserDisplays() {
+      const cleanHandle = '@' + (state.username || 'user').replace(/^@/, '');
+      document.querySelectorAll('.username-display').forEach(el => { el.textContent = cleanHandle; });
+      document.querySelectorAll('.active-plan-badge').forEach(el => {
+        el.textContent = `${state.activePlan.name} Plan • ${state.activePlan.days} Days`;
+      });
+      document.querySelectorAll('.active-plan-badge-short').forEach(el => {
+        el.textContent = `${state.activePlan.name} Plan`;
+      });
+
+      const refDisplay = document.getElementById('referralLinkDisplay');
+      if (refDisplay) refDisplay.textContent = getUserReferralLink();
+
+      const initials = (state.username || 'VP').replace(/^@/, '').slice(0, 2).toUpperCase() || 'VP';
+      document.querySelectorAll('.avatar-initials').forEach(el => {
+        if (state.avatarDataUrl) {
+          el.innerHTML = `<img src="${state.avatarDataUrl}" alt="Profile" class="w-full h-full object-cover" />`;
+        } else {
+          el.textContent = initials;
+        }
+      });
+
+      const removeBtn = document.getElementById('removeAvatarBtn');
+      if (removeBtn) removeBtn.classList.toggle('hidden', !state.avatarDataUrl);
+    }
+
+    function handleAvatarUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.avatarDataUrl = e.target.result;
+        updateUserDisplays();
+        showToast('Profile photo updated!');
       };
-      document.getElementById("home-tx-list").innerHTML = renderList(txs.slice(0, 4));
-      document.getElementById("full-tx-list").innerHTML = renderList(txs);
+      reader.readAsDataURL(file);
     }
 
-    function copyRefCode() {
-      const code = document.getElementById("profile-ref-code").textContent;
-      if (!code || code === "—") return;
-      navigator.clipboard?.writeText(code).then(() => showToast("Referral code copied!"));
+    function removeAvatar() {
+      state.avatarDataUrl = null;
+      const input = document.getElementById('avatarFileInput');
+      if (input) input.value = '';
+      updateUserDisplays();
+      showToast('Profile photo removed');
     }
 
-    async function bootApp() {
-      renderPlans();
-      const profile = await vpLoadProfile();
-      if (!profile) {
-        document.getElementById("auth-screen").classList.remove("hidden");
-        document.getElementById("main-app").classList.add("hidden");
+    // =========================================================
+    // ACCOUNT NOTIFICATIONS
+    // =========================================================
+    function addNotification(type, title, message) {
+      state.notifications.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        type,
+        title,
+        message,
+        time: 'Just now',
+        read: false
+      });
+      renderNotifications();
+    }
+
+    function renderNotifications() {
+      const unread = state.notifications.filter(n => !n.read).length;
+      const badge = document.getElementById('notifBadge');
+      if (badge) {
+        badge.textContent = unread;
+        badge.classList.toggle('hidden', unread === 0);
+      }
+
+      const list = document.getElementById('notificationsList');
+      if (!list) return;
+      if (state.notifications.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No notifications yet.</p>';
         return;
       }
-      currentProfile = profile;
-      document.getElementById("auth-screen").classList.add("hidden");
-      document.getElementById("main-app").classList.remove("hidden");
 
-      document.getElementById("balance-display").textContent = formatNaira(profile.balance);
-      document.getElementById("user-greeting").textContent = `Hi, ${(profile.full_name || "Member").split(" ")[0]}`;
-      document.getElementById("active-plan-badge").textContent = profile.active_plan || "No Active Plan";
-      document.getElementById("profile-name").textContent = profile.full_name || "—";
-      document.getElementById("profile-email").textContent = profile.email || "—";
-      document.getElementById("profile-ref-code").textContent = profile.referral_code || "—";
-
-      refreshTransactions();
+      list.innerHTML = state.notifications.map(n => `
+        <div class="rounded-2xl p-3 border ${n.read ? 'bg-midnight border-white/5' : 'bg-violet-500/10 border-violet-500/30'}">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-xs font-bold text-white">${n.title}</p>
+            <span class="text-[9px] text-slate-400 shrink-0">${n.time}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${n.message}</p>
+        </div>
+      `).join('');
     }
 
-    bootApp();
+    function openNotificationsModal() {
+      renderNotifications();
+      openModal('notificationsModal');
+    }
+
+    function markAllNotificationsRead() {
+      state.notifications.forEach(n => { n.read = true; });
+      renderNotifications();
+      showToast('All notifications marked as read');
+    }
+
+    // =========================================================
+    // DEPOSIT & WITHDRAW
+    // =========================================================
+    function confirmDeposit() {
+      const amt = Number(document.getElementById('depositAmountInput').value);
+      if (!amt || amt < 100) {
+        showToast('Minimum deposit is ₦100');
+        return;
+      }
+      state.balanceNGN += amt;
+      renderBalances();
+      closeModal('depositModal');
+      addNotification('deposit', 'Deposit Credited', `${formatNGN(amt)} has been added to your Veltrix Pay wallet.`);
+      showToast(`${formatNGN(amt)} deposited successfully!`);
+    }
+
+    function confirmWithdrawal() {
+      const amt = Number(document.getElementById('withdrawAmountInput').value);
+      if (!amt || amt < 100) {
+        showToast('Minimum withdrawal is ₦100');
+        return;
+      }
+      if (amt > state.balanceNGN) {
+        showToast('Insufficient wallet balance');
+        return;
+      }
+      state.balanceNGN -= amt;
+      renderBalances();
+      closeModal('withdrawModal');
+      addNotification('withdrawal', 'Withdrawal Requested', `${formatNGN(amt)} payout request submitted to your bank.`);
+      showToast(`Withdrawal of ${formatNGN(amt)} requested!`);
+    }
+
+    // =========================================================
+    // EARNING PLANS (ZERO PROFIT LABELS)
+    // =========================================================
+    function renderPlans() {
+      const container = document.getElementById('plansContainer');
+      if (!container) return;
+
+      container.innerHTML = PLANS.map(plan => {
+        const isCurrent = state.activePlan.name === plan.name;
+        const badgeHtml = plan.badge
+          ? `<span class="px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-500/30 text-[10px] font-bold text-violet-300">${plan.badge}</span>`
+          : '';
+        const btnClass = isCurrent
+          ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
+          : (plan.id === 'silver' || plan.id === 'elite')
+            ? 'brand-gradient text-white glow-btn'
+            : 'bg-white/5 hover:bg-white/10 border border-white/10 text-white';
+
+        return `
+          <div class="rounded-3xl bg-card border ${isCurrent ? 'border-emerald-500/40' : plan.badge ? 'border-violet-500/40' : 'border-white/10'} p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-extrabold text-white">${plan.name}</h3>
+                  <span class="text-xs font-bold text-violet-300">₦${plan.entryNGN.toLocaleString()}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${plan.perk}</p>
+              </div>
+              ${badgeHtml}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-2xl bg-midnight border border-white/5 py-2.5 px-1">
+                <p class="text-[9px] text-slate-400">Daily Return</p>
+                <p class="text-xs font-extrabold text-emerald-400 mt-0.5">$${plan.daily.toFixed(2)}</p>
+              </div>
+              <div class="rounded-2xl bg-midnight border border-white/5 py-2.5 px-1">
+                <p class="text-[9px] text-slate-400">Maturity</p>
+                <p class="text-xs font-extrabold text-white mt-0.5">${plan.days} Days</p>
+              </div>
+              <div class="rounded-2xl bg-midnight border border-white/5 py-2.5 px-1">
+                <p class="text-[9px] text-slate-400">Total Return</p>
+                <p class="text-xs font-extrabold text-blue-400 mt-0.5">₦${plan.totalNGN.toLocaleString()}</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openPlanModal('${plan.id}')" class="w-full py-2.5 rounded-full text-xs font-bold active:scale-[0.98] transition ${btnClass}">
+              ${isCurrent ? `Active • ${plan.name}` : `Select ${plan.name}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPlanModal(planId) {
+      const plan = PLANS.find(p => p.id === planId);
+      if (!plan) return;
+      state.selectedPlanTemp = plan;
+      document.getElementById('pmTitle').textContent = `Activate ${plan.name} Plan`;
+      document.getElementById('pmEntry').textContent = `₦${plan.entryNGN.toLocaleString()}`;
+      document.getElementById('pmDaily').textContent = `$${plan.daily.toFixed(2)} / day`;
+      document.getElementById('pmDays').textContent = `${plan.days} Days`;
+      document.getElementById('pmTotal').textContent = `₦${plan.totalNGN.toLocaleString()}`;
+      openModal('planModal');
+    }
+
+    function confirmPlanActivation() {
+      const plan = state.selectedPlanTemp;
+      if (!plan) return;
+      state.activePlan = { name: plan.name, days: plan.days };
+      updateUserDisplays();
+      renderPlans();
+      closeModal('planModal');
+      addNotification('plan', `${plan.name} Plan Activated`, `Your ${plan.days}-day cycle ($${plan.daily.toFixed(2)}/day) is now active.`);
+      showToast(`${plan.name} Plan activated!`);
+    }
+
+    // =========================================================
+    // VELRUSH WHEEL, STAKES & LIVE WAT COUNTDOWN
+    // =========================================================
+    function buildWheel() {
+      const svg = document.getElementById('wheelSvg');
+      if (!svg) return;
+      const cx = 120, cy = 120, r = 112;
+      const sliceAngle = 360 / SEGMENTS.length;
+
+      svg.innerHTML = SEGMENTS.map((seg, i) => {
+        const startDeg = i * sliceAngle - 90 - sliceAngle / 2;
+        const endDeg = startDeg + sliceAngle;
+        const startRad = (startDeg * Math.PI) / 180;
+        const endRad = (endDeg * Math.PI) / 180;
+        const x1 = cx + r * Math.cos(startRad);
+        const y1 = cy + r * Math.sin(startRad);
+        const x2 = cx + r * Math.cos(endRad);
+        const y2 = cy + r * Math.sin(endRad);
+        const midRad = ((startDeg + endDeg) / 2 * Math.PI) / 180;
+        const tx = cx + (r * 0.67) * Math.cos(midRad);
+        const ty = cy + (r * 0.67) * Math.sin(midRad);
+        const rot = (startDeg + endDeg) / 2 + 90;
+
+        return `
+          <path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z" fill="${seg.color}" stroke="#07070D" stroke-width="2" />
+          <text x="${tx}" y="${ty}" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot} ${tx} ${ty})">${seg.label}</text>
+        `;
+      }).join('');
+    }
+
+    function selectStake(amount) {
+      state.stake = amount;
+      const input = document.getElementById('customStakeInput');
+      if (input) input.value = amount;
+      document.querySelectorAll('.stake-pill').forEach(btn => {
+        const active = Number(btn.dataset.stake) === amount;
+        btn.className = `stake-pill py-2 rounded-full text-xs font-bold border transition ${
+          active ? 'border-violet-500 bg-violet-500/20 text-white' : 'border-white/10 bg-midnight text-slate-300'
+        }`;
+      });
+    }
+
+    function handleCustomStakeInput(val) {
+      const num = Number(val);
+      state.stake = isNaN(num) ? 0 : num;
+      document.querySelectorAll('.stake-pill').forEach(btn => {
+        const active = Number(btn.dataset.stake) === state.stake;
+        btn.className = `stake-pill py-2 rounded-full text-xs font-bold border transition ${
+          active ? 'border-violet-500 bg-violet-500/20 text-white' : 'border-white/10 bg-midnight text-slate-300'
+        }`;
+      });
+    }
+
+    function spinWheel() {
+      if (state.spinning) return;
+      if (!isVelRushWindowOpenWAT()) {
+        openVelRushLockModal();
+        return;
+      }
+      if (!state.stake || state.stake < 100) {
+        showToast('Minimum VelRush stake is ₦100');
+        return;
+      }
+      if (state.stake > state.balanceNGN) {
+        showToast('Insufficient wallet balance for this stake');
+        return;
+      }
+
+      state.spinning = true;
+      const spinBtn = document.getElementById('spinBtn');
+      const resultBox = document.getElementById('spinResultBox');
+      if (spinBtn) spinBtn.disabled = true;
+      if (resultBox) resultBox.textContent = 'Spinning...';
+
+      state.balanceNGN -= state.stake;
+      renderBalances();
+
+      const isFirstSpin = !state.firstSpinDone;
+      const targetIndex = isFirstSpin ? 4 : Math.floor(Math.random() * SEGMENTS.length);
+      const seg = SEGMENTS[targetIndex];
+      const sliceAngle = 360 / SEGMENTS.length;
+      const targetOffset = (360 - (targetIndex * sliceAngle)) % 360;
+      const extraSpins = 360 * 5;
+      const currentMod = state.wheelRotation % 360;
+      state.wheelRotation += extraSpins + ((targetOffset - currentMod + 360) % 360);
+
+      const svg = document.getElementById('wheelSvg');
+      if (svg) svg.style.transform = `rotate(${state.wheelRotation}deg)`;
+
+      setTimeout(() => {
+        const payout = state.stake * seg.value;
+        state.balanceNGN += payout;
+        state.firstSpinDone = true;
+        renderBalances();
+
+        const badge = document.getElementById('firstSpinBadge');
+        if (badge) badge.classList.add('hidden');
+
+        if (resultBox) {
+          resultBox.innerHTML = isFirstSpin
+            ? `🎉 <strong class="text-emerald-400">1st Spin Bonus: Guaranteed 2×!</strong> Won <strong class="text-white">${formatNGN(payout)}</strong>`
+            : `Landed on <strong class="text-violet-300">${seg.label}</strong> • Won <strong class="text-white">${formatNGN(payout)}</strong>`;
+        }
+
+        state.spinHistory.unshift({ label: seg.label, stake: state.stake, payout, firstBonus: isFirstSpin });
+        renderSpinHistory();
+        state.spinning = false;
+        if (spinBtn) spinBtn.disabled = false;
+      }, 4250);
+    }
+
+    function renderSpinHistory() {
+      const box = document.getElementById('spinHistory');
+      if (!box) return;
+      if (state.spinHistory.length === 0) {
+        box.innerHTML = '<p class="text-[11px] text-slate-500 italic">No spins yet in this session.</p>';
+        return;
+      }
+      box.innerHTML = state.spinHistory.slice(0, 6).map(item => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-midnight border border-white/5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-bold">${item.label}</span>
+            <span class="text-[11px] text-slate-300">Stake ${formatNGN(item.stake)}${item.firstBonus ? ' • 1st Bonus' : ''}</span>
+          </div>
+          <span class="text-[11px] font-bold text-emerald-400">+${formatNGN(item.payout)}</span>
+        </div>
+      `).join('');
+    }
+
+    let velrushCountdownInterval = null;
+
+    function isVelRushWindowOpenWAT() {
+      const now = new Date();
+      const watTime = new Date(now.getTime() + (now.getTimezoneOffset() + 60) * 60000);
+      const day = watTime.getDay();
+      const hour = watTime.getHours();
+      return (day === 1 && hour >= 23) || (day === 2 && hour < 1);
+    }
+
+    function getNextVelRushTargetWAT() {
+      const now = new Date();
+      const watTime = new Date(now.getTime() + (now.getTimezoneOffset() + 60) * 60000);
+      const target = new Date(watTime);
+      const day = watTime.getDay();
+      let daysUntilMon = (1 - day + 7) % 7;
+      if (day === 1 && watTime.getHours() >= 23) daysUntilMon = 7;
+      target.setDate(watTime.getDate() + daysUntilMon);
+      target.setHours(23, 0, 0, 0);
+      return target.getTime() - watTime.getTime();
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return '0d 00h 00m 00s';
+      const totalSeconds = Math.floor(ms / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      const secs = totalSeconds % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+    }
+
+    function syncVelRushLockUI() {
+      const isOpen = isVelRushWindowOpenWAT();
+      document.querySelectorAll('.velrush-lock-icon').forEach(el => {
+        el.textContent = isOpen ? '⚡' : '🔒';
+      });
+      document.querySelectorAll('.velrush-lock-badge').forEach(el => {
+        el.textContent = isOpen ? '⚡ Live Now' : '🔒 Locked';
+        el.className = isOpen
+          ? 'velrush-lock-badge px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-bold text-emerald-300 shrink-0'
+          : 'velrush-lock-badge px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-300 shrink-0';
+      });
+    }
+
+    function openVelRushLockModal() {
+      if (isVelRushWindowOpenWAT()) {
+        showToast('VelRush is live now!');
+        return;
+      }
+      updateCountdown();
+      openModal('velrushLockModal');
+    }
+
+    function updateCountdown() {
+      const text = isVelRushWindowOpenWAT()
+        ? 'LIVE NOW • Ends 1:00 AM WAT'
+        : formatCountdown(getNextVelRushTargetWAT());
+      document.querySelectorAll('.countdown-text').forEach(el => {
+        el.textContent = text;
+      });
+      syncVelRushLockUI();
+    }
+
+    // =========================================================
+    // WEEKLY TOP EARNERS LEADERBOARD
+    // =========================================================
+    function getWeeklyRangeText() {
+      const now = new Date();
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const start = new Date(now);
+      start.setDate(now.getDate() + diffToMonday);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      const opts = { month: 'short', day: 'numeric' };
+      return `Week of ${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
+    }
+
+    function getRankBadgeStyle(rank) {
+      if (rank === 1) return 'bg-amber-500/20 border-amber-400/50 text-amber-300';
+      if (rank === 2) return 'bg-slate-300/20 border-slate-300/40 text-slate-200';
+      if (rank === 3) return 'bg-orange-600/20 border-orange-500/40 text-orange-300';
+      return 'bg-white/5 border-white/10 text-slate-400';
+    }
+
+    function renderLeaderboardRow(item) {
+      const initials = item.username.replace(/^@/, '').slice(0, 2).toUpperCase() || 'VP';
+      const badgeCls = getRankBadgeStyle(item.rank);
+      const rowHighlight = item.rank === 1
+        ? 'bg-violet-500/15 border-violet-500/35'
+        : 'bg-midnight border-white/5';
+      const amountColor = item.rank === 1
+        ? 'text-emerald-400'
+        : item.rank === 2
+          ? 'text-blue-400'
+          : item.rank === 3
+            ? 'text-violet-300'
+            : 'text-slate-200';
+
+      return `
+        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border ${rowHighlight}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 shrink-0 rounded-full border ${badgeCls} text-[10px] font-extrabold flex items-center justify-center">#${item.rank}</span>
+            <div class="w-8 h-8 shrink-0 rounded-full bg-white/10 border border-white/10 text-[10px] font-bold text-white flex items-center justify-center">${initials}</div>
+            <span class="text-xs font-bold text-white truncate">${item.username}</span>
+          </div>
+          <span class="text-xs font-extrabold ${amountColor} shrink-0">₦${Number(item.amountNGN || 0).toLocaleString()}</span>
+        </div>
+      `;
+    }
+
+    function renderWeeklyTopEarners() {
+      const rangeText = getWeeklyRangeText();
+      const cardLabel = document.getElementById('weeklyRangeLabel');
+      const modalLabel = document.getElementById('leaderboardModalWeekLabel');
+      if (cardLabel) cardLabel.textContent = rangeText;
+      if (modalLabel) modalLabel.textContent = `${rangeText} • Resets every Monday`;
+
+      const previewBox = document.getElementById('topEarnersPreview');
+      if (previewBox) previewBox.innerHTML = WEEKLY_TOP_EARNERS.slice(0, 3).map(renderLeaderboardRow).join('');
+
+      const fullBox = document.getElementById('leaderboardList');
+      if (fullBox) fullBox.innerHTML = WEEKLY_TOP_EARNERS.map(renderLeaderboardRow).join('');
+    }
+
+    // =========================================================
+    // SETTINGS: PROFILE, PAYOUT & SECURITY
+    // =========================================================
+    function switchProfileTab(tab) {
+      ['profile', 'payout', 'security'].forEach(t => {
+        const panel = document.getElementById('ptab-' + t);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.ptab-btn').forEach(btn => {
+        const active = btn.dataset.ptab === tab;
+        btn.className = active
+          ? 'ptab-btn py-2.5 rounded-full text-xs font-bold brand-gradient text-white glow-btn transition'
+          : 'ptab-btn py-2.5 rounded-full text-xs font-semibold bg-card border border-white/10 text-slate-300 transition';
+      });
+    }
+
+    function saveProfile() {
+      showToast('Profile details saved!');
+    }
+
+    function savePayoutBank() {
+      const bank = document.getElementById('payoutBankSelect').value;
+      const acctNum = document.getElementById('payoutAccountNumber').value.trim();
+      const acctName = document.getElementById('payoutAccountName').value.trim();
+      if (!bank) { showToast('Please select a Nigerian bank'); return; }
+      if (acctNum.length !== 10) { showToast('Enter a valid 10-digit account number'); return; }
+      if (!acctName) { showToast('Please enter the account holder name'); return; }
+
+      document.getElementById('savedBankName').textContent = bank;
+      document.getElementById('savedBankMeta').textContent = `${acctNum} • ${acctName}`;
+      document.getElementById('savedBankCard').classList.remove('hidden');
+      addNotification('welcome', 'Payout Bank Updated', `${bank} (${acctNum}) is now your active withdrawal account.`);
+      showToast('Payout bank saved!');
+    }
+
+    function updateSecurityPassword() {
+      const cur = document.getElementById('secCurrentPw').value;
+      const nw = document.getElementById('secNewPw').value;
+      const cf = document.getElementById('secConfirmPw').value;
+      if (!cur || !nw || !cf) { showToast('Fill in all password fields'); return; }
+      if (nw !== cf) { showToast('New passwords do not match'); return; }
+      document.getElementById('secCurrentPw').value = '';
+      document.getElementById('secNewPw').value = '';
+      document.getElementById('secConfirmPw').value = '';
+      showToast('Password updated successfully!');
+    }
+
+    function saveTransactionPin() {
+      const pin = document.getElementById('secPinInput').value.trim();
+      if (pin.length !== 4) { showToast('PIN must be exactly 4 digits'); return; }
+      showToast('4-digit transaction PIN saved!');
+    }
+
+    function toggleSecuritySwitch(type) {
+      if (type === '2fa') {
+        state.twoFactorEnabled = !state.twoFactorEnabled;
+        document.getElementById('toggle2FABtn').className = `w-11 h-6 rounded-full p-1 transition relative ${state.twoFactorEnabled ? 'bg-violet-600' : 'bg-white/10'}`;
+        document.getElementById('toggle2FAKnob').className = `block w-4 h-4 rounded-full bg-white transition-transform ${state.twoFactorEnabled ? 'translate-x-5' : 'translate-x-0'}`;
+        showToast(state.twoFactorEnabled ? '2FA enabled' : '2FA disabled');
+      } else {
+        state.loginAlertsEnabled = !state.loginAlertsEnabled;
+        document.getElementById('toggleLoginAlertsBtn').className = `w-11 h-6 rounded-full p-1 transition relative ${state.loginAlertsEnabled ? 'bg-violet-600' : 'bg-white/10'}`;
+        document.getElementById('toggleLoginAlertsKnob').className = `block w-4 h-4 rounded-full bg-white transition-transform ${state.loginAlertsEnabled ? 'translate-x-5' : 'translate-x-0'}`;
+        showToast(state.loginAlertsEnabled ? 'Login alerts enabled' : 'Login alerts disabled');
+      }
+    }
+
+    // =========================================================
+    // INIT
+    // =========================================================
+    function initVeltrixApp() {
+      prefillReferralFromUrl();
+      renderWeeklyTopEarners();
+      updateCountdown();
+      if (velrushCountdownInterval) clearInterval(velrushCountdownInterval);
+      velrushCountdownInterval = setInterval(updateCountdown, 1000);
+      renderPlans();
+      renderNotifications();
+      buildWheel();
+      updateUserDisplays();
+    }
+
+    initVeltrixApp();
+    document.addEventListener('DOMContentLoaded', initVeltrixApp);
   </script>
 </body>
 </html>
+```
+

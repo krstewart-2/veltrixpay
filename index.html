@@ -3269,5 +3269,62 @@ function setDepositAmount(val) {
     window.vpRequestWithdrawalDB = requestWithdrawalDB;
   })();
 </script>
+<script id="vp-referrals-db">
+  (function () {
+    function cleanHandle(val) {
+      return String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, '')
+        .replace(/@.*$/, '')
+        .replace(/[^a-z0-9._-]/g, '');
+    }
+
+    async function syncReferralsFromDB() {
+      const sb = window.vpSupabase;
+      if (!sb) return;
+      try {
+        const { data: sess } = await sb.auth.getSession();
+        const user = sess?.session?.user;
+        if (!user) return;
+
+        const savedRef = cleanHandle(
+          user.user_metadata?.referred_by ||
+          localStorage.getItem('vp_referred_by') ||
+          new URLSearchParams(window.location.search).get('ref') ||
+          ''
+        );
+
+        if (savedRef) {
+          await sb.rpc('register_referral', { p_referrer_handle: savedRef });
+        }
+
+        const { data: rows, error } = await sb
+          .from('referrals')
+          .select('id, referrer_handle, referrer_id, referred_user_id, signup_bonus_ngn, signup_bonus_status, commission_total_ngn')
+          .or('referrer_id.eq.' + user.id + ',referred_user_id.eq.' + user.id);
+
+        if (error || !Array.isArray(rows)) return;
+
+        const invited = rows.filter((r) => r.referrer_id === user.id);
+        const bonusTotal = invited.reduce((sum, r) => sum + Number(r.signup_bonus_ngn || 500), 0);
+        const commTotal = invited.reduce((sum, r) => sum + Number(r.commission_total_ngn || 0), 0);
+
+        if (window.state) {
+          window.state.referralCount = invited.length;
+          window.state.referralBonusNGN = bonusTotal;
+          window.state.referralCommissionNGN = commTotal;
+        }
+        window.vpReferrals = rows;
+      } catch (_) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(syncReferralsFromDB, 600);
+    });
+    window.addEventListener('hashchange', syncReferralsFromDB);
+    window.vpSyncReferralsFromDB = syncReferralsFromDB;
+  })();
+</script>
 </body>
 </html>

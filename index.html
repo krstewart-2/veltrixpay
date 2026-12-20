@@ -2368,54 +2368,103 @@ function setDepositAmount(val) {
     new MutationObserver(hide2FARows).observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
+
 <script id="vp-ref-link-fix">
-    (function () {
-      const BASE_PATH = "/veltrixpay/";
-      const REF_KEY = "vp_referred_by";
+  (function () {
+    const UNLOCK_TARGET_NGN = 50000;
+    const UNLOCK_BONUS_NGN = 10000;
+    const BONUS_CLAIMED_KEY = 'vp_ref_unlock_bonus_claimed_v1';
 
-      function getHandle() {
-        const s = window.state || {};
-        const raw = s.handle || s.username || localStorage.getItem("vp_active_handle") || "user";
-        return String(raw).replace(/^@+/, "").trim().toLowerCase() || "user";
+    function getTotalVolumeNGN() {
+      const s = window.state || {};
+      const deps = Array.isArray(s.deposits) ? s.deposits : [];
+      const wds = Array.isArray(s.withdrawals) ? s.withdrawals : [];
+      const depSum = deps.reduce((acc, d) => acc + Number(d.amountNGN || 0), 0);
+      const wdSum = wds.reduce((acc, w) => acc + Number(w.amountNGN || 0), 0);
+      const explicit = Number(s.totalTransactionsNGN || s.transactionVolumeNGN || 0);
+      return Math.max(explicit, depSum + wdSum);
+    }
+
+    function maybeCreditUnlockBonus(volume) {
+      if (volume < UNLOCK_TARGET_NGN) return;
+      if (localStorage.getItem(BONUS_CLAIMED_KEY) === '1') return;
+      localStorage.setItem(BONUS_CLAIMED_KEY, '1');
+      if (window.state && typeof window.state.balanceNGN === 'number') {
+        window.state.balanceNGN += UNLOCK_BONUS_NGN;
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderBalances === 'function') renderBalances();
       }
-
-      window.vpGetReferralLink = function () {
-        const origin = window.location.origin || "https://veltrixpay.github.io";
-        const url = new URL(BASE_PATH, origin);
-        url.searchParams.set("ref", getHandle());
-        return url.toString();
-      };
-
-      function captureRefFromUrl() {
-        const params = new URLSearchParams(window.location.search);
-        const ref = (params.get("ref") || "").replace(/^@+/, "").trim().toLowerCase();
-        if (ref) localStorage.setItem(REF_KEY, ref);
-        return localStorage.getItem(REF_KEY) || "";
+      if (typeof showToast === 'function') {
+        showToast('Referral link unlocked! +₦10,000 bonus credited.');
       }
+    }
 
-      function syncRefUI() {
-        const link = window.vpGetReferralLink();
-        document.querySelectorAll("[data-ref-link], #referralLinkInput, #refLinkText").forEach((el) => {
-          if ("value" in el) el.value = link;
-          else el.textContent = link;
-        });
-        const captured = captureRefFromUrl();
-        const badge = document.getElementById("referredByBadge");
-        if (badge && captured) badge.textContent = "@" + captured;
-      }
+    function getHandle() {
+      const s = window.state || {};
+      const raw = s.handle || s.username || localStorage.getItem('vp_active_handle') || 'user';
+      return String(raw).replace(/^@+/, '').trim().toLowerCase() || 'user';
+    }
 
-      window.copyReferralLink = function () {
-        const link = window.vpGetReferralLink();
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(link).catch(() => {});
+    window.vpIsReferralUnlocked = function () {
+      return getTotalVolumeNGN() >= UNLOCK_TARGET_NGN;
+    };
+
+    window.vpGetReferralLink = function () {
+      if (!window.vpIsReferralUnlocked()) return '';
+      const origin = window.location.origin || 'https://veltrixpay.github.io';
+      const url = new URL('/veltrixpay/', origin);
+      url.searchParams.set('ref', getHandle());
+      return url.toString();
+    };
+
+    function syncReferralGateUI() {
+      const volume = getTotalVolumeNGN();
+      const unlocked = volume >= UNLOCK_TARGET_NGN;
+      if (unlocked) maybeCreditUnlockBonus(volume);
+
+      const remaining = Math.max(0, UNLOCK_TARGET_NGN - volume);
+      const statusText = unlocked
+        ? 'Unlocked · +₦10,000 bonus credited'
+        : 'Locked 🔒 · ₦' + volume.toLocaleString() + ' / ₦50,000 (₦' + remaining.toLocaleString() + ' left)';
+
+      const link = unlocked ? window.vpGetReferralLink() : 'Locked until ₦50,000 total transactions';
+      document.querySelectorAll('[data-ref-link], #referralLinkInput, #refLinkText').forEach((el) => {
+        if ('value' in el) {
+          el.value = link;
+          el.disabled = !unlocked;
+        } else {
+          el.textContent = link;
         }
-        if (typeof showToast === "function") showToast("Referral link copied");
-      };
+      });
 
-      document.addEventListener("DOMContentLoaded", syncRefUI);
-      window.addEventListener("hashchange", syncRefUI);
-    })();
-  </script>
+      document.querySelectorAll('[data-ref-copy], #copyReferralBtn').forEach((btn) => {
+        btn.disabled = !unlocked;
+        btn.classList.toggle('opacity-50', !unlocked);
+        btn.classList.toggle('cursor-not-allowed', !unlocked);
+      });
+
+      const statusEl = document.getElementById('referralLockStatus') || document.getElementById('referredByBadge');
+      if (statusEl) statusEl.textContent = statusText;
+    }
+
+    window.copyReferralLink = function () {
+      if (!window.vpIsReferralUnlocked()) {
+        if (typeof showToast === 'function') {
+          showToast('Complete ₦50,000 in transactions to unlock your referral link (+₦10,000 bonus).');
+        }
+        return;
+      }
+      const link = window.vpGetReferralLink();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      }
+      if (typeof showToast === 'function') showToast('Referral link copied');
+    };
+
+    document.addEventListener('DOMContentLoaded', syncReferralGateUI);
+    window.addEventListener('hashchange', syncReferralGateUI);
+  })();
+</script>
 </body>
 </html> + (d.amountUSD || 5);
         }

@@ -3827,5 +3827,53 @@ function setDepositAmount(val) {
     if (document.body) new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+<script id="vp-ref-404-fix">
+  (function () {
+    const BASE = "https://veltrixpay.github.io/veltrixpay/";
+    function normalizeRefUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return BASE;
+      try {
+        const u = new URL(s, BASE);
+        const ref = u.searchParams.get('ref') || u.searchParams.get('referral') || u.searchParams.get('code') || '';
+        const out = new URL(BASE);
+        if (ref) out.searchParams.set('ref', ref);
+        return out.toString();
+      } catch (_) {
+        const m = s.match(/[?&](?:ref|referral|code)=([^&#]+)/i);
+        return m ? BASE + '?ref=' + encodeURIComponent(decodeURIComponent(m[1])) : BASE;
+      }
+    }
+
+    // Fix any referral links/inputs on the page
+    function scrubRefs() {
+      document.querySelectorAll('a[href*="ref="], input[value*="ref="], [data-ref-link]').forEach(function (el) {
+        if (el.tagName === 'A') el.href = normalizeRefUrl(el.getAttribute('href'));
+        if (el.tagName === 'INPUT' && /ref=/i.test(el.value)) el.value = normalizeRefUrl(el.value);
+      });
+    }
+
+    // Wrap clipboard copy so copied referral links always use /veltrixpay/?ref=...
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && !navigator.clipboard.__vpRefWrapped) {
+      const origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
+      navigator.clipboard.writeText = function (text) {
+        const fixed = /ref=|referral=|veltrixpay.github.io/i.test(String(text || '')) ? normalizeRefUrl(text) : text;
+        return origWrite(fixed);
+      };
+      navigator.clipboard.__vpRefWrapped = true;
+    }
+
+    // If someone lands on /?ref=... at domain root, redirect into /veltrixpay/?ref=...
+    if (location.hostname === 'veltrixpay.github.io' && !location.pathname.startsWith('/veltrixpay')) {
+      const m = (location.search + location.hash).match(/(?:ref|referral|code)=([A-Za-z0-9_-]+)/i);
+      location.replace(m ? BASE + '?ref=' + encodeURIComponent(m[1]) : BASE);
+      return;
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scrubRefs);
+    else scrubRefs();
+    if (document.body) new MutationObserver(scrubRefs).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
 </body>
 </html>

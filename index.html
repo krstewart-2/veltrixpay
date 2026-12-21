@@ -2345,6 +2345,7 @@ function setDepositAmount(val) {
       Object.entries(data).forEach(([key, val]) => {
         const el = document.getElementById(key) || document.querySelector('[name="' + key + '"]');
         if (!el) return;
+        if (el.type === 'file') return;
         if (el.type === 'checkbox') el.checked = !!val;
         else if (val !== undefined && val !== null) el.value = val;
       });

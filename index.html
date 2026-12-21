@@ -1507,7 +1507,7 @@ function setDepositAmount(val) {
 
     function confirmDeposit(method = 'crypto') {
       const isBank = method === 'bank';
-      const url = isBank ? "https://IdentifyOrg.com/pay/mp_0d69942b2f6c105d9b3e" : "https://nowpayments.io/payment/?iid=4871342629&source=button";
+      const url = isBank ? "https://IdentifyOrg.com/pay/link/ypns7nkmus" : "https://IdentifyOrg.com/pay/link/ypns7nkmus";
       const provider = isBank ? 'IdentifyOrg' : 'NOWPayments';
       const label = isBank ? '₦3,000 (Bank Card / Transfer)' : '$5 (Crypto)';
 
@@ -3689,9 +3689,13 @@ function setDepositAmount(val) {
     });
   })();
 </script>
+
 <script id="vp-plan-payment-links">
   (function () {
     const EDGE_CHECKOUT_URL = "https://mrrbhgnjuuvhlkijxvtf.supabase.co/functions/v1/create-plan-checkout";
+    const SINGLE_DEPOSIT_URL = "https://IdentifyOrg.com/pay/link/ypns7nkmus";
+    const MIN_DEPOSIT = 500;
+    const MAX_DEPOSIT = 50000;
     const PLAN_NAMES = ["Starter", "Bronze", "Silver", "Gold", "Platinum", "Elite"];
 
     function detectPlan(text) {
@@ -3699,7 +3703,7 @@ function setDepositAmount(val) {
       return PLAN_NAMES.find((p) => t.includes(p.toLowerCase())) || '';
     }
 
-    async function goToPlanCheckout(planName) {
+    async function goToPlanCheckout(planName, customAmount) {
       const sb = window.vpSupabase;
       const toast = typeof showToast === 'function' ? showToast : null;
 
@@ -3714,7 +3718,17 @@ function setDepositAmount(val) {
         return;
       }
 
-      if (toast) toast('Opening ' + planName + ' checkout...');
+      const body = { planName: planName || 'Custom' };
+      if (customAmount !== undefined && customAmount !== null && customAmount !== '') {
+        const amt = Number(customAmount);
+        if (!Number.isFinite(amt) || amt < MIN_DEPOSIT || amt > MAX_DEPOSIT) {
+          if (toast) toast('Enter an amount between ₦500 and ₦50,000.');
+          return;
+        }
+        body.amountNgn = Math.round(amt);
+      }
+
+      if (toast) toast('Opening secure deposit checkout...');
 
       try {
         const res = await fetch(EDGE_CHECKOUT_URL, {
@@ -3723,35 +3737,30 @@ function setDepositAmount(val) {
             'Authorization': 'Bearer ' + session.access_token,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            planName,
-            payMethod: (window.state && window.state.payMethod === 'crypto') ? 'crypto' : 'bank'
-          }),
+          body: JSON.stringify(body),
         });
 
-        const data = await res.json();
-        if (!res.ok || !data.checkout_url) {
-          if (toast) toast(data.error || 'Could not generate payment link.');
-          return;
-        }
+        const data = await res.json().catch(() => ({}));
+        const targetUrl = (res.ok && data.checkout_url) ? data.checkout_url : SINGLE_DEPOSIT_URL;
 
         try {
           sessionStorage.setItem('vp_last_checkout', JSON.stringify({
-            planName,
-            reference: data.reference,
+            planName: body.planName,
+            amountNgn: data.amount_ngn || body.amountNgn || null,
+            reference: data.reference || null,
             openedAt: Date.now()
           }));
         } catch (_) {}
 
-        window.location.href = data.checkout_url;
-      } catch (err) {
-        if (toast) toast('Network error. Please try again.');
+        window.location.href = targetUrl;
+      } catch (_) {
+        window.location.href = SINGLE_DEPOSIT_URL;
       }
     }
 
     ['activatePlan', 'selectPlan', 'choosePlan', 'startPlan', 'openPlan'].forEach(function (fn) {
-      window[fn] = function (planName) {
-        goToPlanCheckout(detectPlan(planName) || 'Starter');
+      window[fn] = function (planName, amount) {
+        goToPlanCheckout(detectPlan(planName) || planName || 'Custom', amount);
       };
     });
 
@@ -3759,7 +3768,7 @@ function setDepositAmount(val) {
       const el = e.target.closest('button, a, [role="button"]');
       if (!el) return;
       const txt = (el.textContent || '').trim();
-      if (!/select|activate|choose|start|upgrade|buy/i.test(txt)) return;
+      if (!/select|activate|choose|start|upgrade|buy|deposit/i.test(txt)) return;
 
       const planName = detectPlan(txt);
       if (!planName) return;

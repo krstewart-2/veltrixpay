@@ -960,16 +960,16 @@
         </div>
 
         <div id="vpFixed5Note" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3 text-[11px] text-violet-200 leading-relaxed">
-          <div class="font-bold text-white mb-0.5">Flexible Deposit (₦500 – ₦50,000)</div>
+          <div class="font-bold text-white mb-0.5">Fixed Checkout Options</div>
           Pay <strong class="text-white">$5 (Crypto)</strong> via NOWPayments or <strong class="text-white">₦3,000 (Bank Card / Transfer)</strong> via IdentifyOrg. Balance is credited after verification.
         </div>
 
         <div class="space-y-2.5">
           <button type="button" onclick="confirmDeposit('crypto')" class="w-full py-3 px-4 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
-            Pay with Bank Card / Transfer (IdentifyOrg)
+            Pay $5 with Crypto (NOWPayments)
           </button>
           <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition">
-            Pay with Bank Card / Transfer (IdentifyOrg)
+            Pay ₦3,000 via Bank Card / Transfer
           </button>
         </div>
       </div>
@@ -3798,91 +3798,52 @@ function setDepositAmount(val) {
     window.vpGoToPlanCheckout = goToPlanCheckout;
   })();
 </script>
-<script id="vp-deposit-modal-sync">
-  (function () {
-    const SINGLE_DEPOSIT_URL = "https://IdentifyOrg.com/pay/link/ypns7nkmus";
-    function readDepositAmount() {
-      const modal = document.getElementById('depositModal') || document.querySelector('[id*="deposit" i][class*="modal" i], .modal.active, .fixed.inset-0');
-      const scope = modal || document;
-      const input = scope.querySelector('input[type="number"], input[inputmode="numeric"], input[id*="amount" i], input[name*="amount" i]');
-      const raw = input ? String(input.value || '').replace(/[^0-9.]/g, '') : '';
-      const num = Number(raw);
-      return Number.isFinite(num) && num > 0 ? num : 1000;
-    }
-
-    document.addEventListener('click', function (e) {
-      const btn = e.target.closest('button, a, [role="button"]');
-      if (!btn) return;
-      const txt = (btn.textContent || '').trim();
-      if (!/continue with identifyorg|continue with crypto|pays*$5|pays*₦3,000/i.test(txt)) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-
-      const amt = readDepositAmount();
-      if (typeof window.vpGoToPlanCheckout === 'function') {
-        window.vpGoToPlanCheckout('Custom', amt);
-      } else {
-        window.location.href = SINGLE_DEPOSIT_URL;
-      }
-    }, true);
-  })();
-</script>
-
-
 <script id="vp-hide-crypto-deposit">
   (function () {
     const NEW_DESC = 'Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.';
     const BTN_LABEL = 'Pay with Bank Card / Transfer (IdentifyOrg)';
 
-    function norm(str) {
-      return String(str || '').replace(/\s+/g, ' ').trim();
+    function norm(s) {
+      return String(s || '').replace(/\s+/g, ' ').trim();
     }
 
-    function fixModal() {
-      const targets = Array.from(document.querySelectorAll('p, div, span, button, a, [role="button"]'));
-      const identifyBtns = [];
+    function cleanModal() {
+      const modal = document.getElementById('depositModal') || document.body;
+      if (!modal) return;
 
-      for (const el of targets) {
-        if (el.closest('#vp-hide-crypto-deposit')) continue;
-        const txt = norm(el.textContent);
+      const ps = modal.querySelectorAll('p');
+      for (const p of ps) {
+        const t = norm(p.textContent);
+        if (/nowpayments|pay\s*\$5|3,000\s*\(bank/i.test(t)) {
+          p.textContent = NEW_DESC;
+        }
+      }
 
-        if (el.tagName === 'P' && /nowpayments|pay\s*\$5|3,000\s*\(bank/i.test(txt)) {
-          el.textContent = NEW_DESC;
+      const btns = Array.from(modal.querySelectorAll('button'));
+      const kept = [];
+      for (const b of btns) {
+        const t = norm(b.textContent);
+        if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(t)) {
+          b.remove();
           continue;
         }
-
-        if (/^(button|a)$/i.test(el.tagName) || el.getAttribute('role') === 'button') {
-          if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(txt)) {
-            el.remove();
-            continue;
-          }
-          if (/pay with bank card\s*\/\s*transfer\s*\(identifyorg\)/i.test(txt)) {
-            el.textContent = BTN_LABEL;
-            identifyBtns.push(el);
-          }
+        if (/identifyorg/i.test(t) && /bank card|transfer|pay with/i.test(t)) {
+          b.textContent = BTN_LABEL;
+          kept.push(b);
         }
       }
-
-      for (let i = 1; i < identifyBtns.length; i++) {
-        identifyBtns[i].remove();
+      for (let i = 1; i < kept.length; i++) {
+        kept[i].remove();
       }
-    }
-
-    function start() {
-      fixModal();
-      new MutationObserver(fixModal).observe(document.documentElement, {
-        childList: true,
-        subtree: true,
-        characterData: true
-      });
     }
 
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', start);
+      document.addEventListener('DOMContentLoaded', cleanModal);
     } else {
-      start();
+      cleanModal();
+    }
+    if (document.body) {
+      new MutationObserver(cleanModal).observe(document.body, { childList: true, subtree: true });
     }
   })();
 </script>

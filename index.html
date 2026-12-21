@@ -3829,25 +3829,38 @@ function setDepositAmount(val) {
     }, true);
   })();
 </script>
+
 <script id="vp-hide-crypto-deposit">
   (function () {
-    function scrubDepositCrypto() {
-      const nodes = document.querySelectorAll('button, a, [role="button"]');
-      for (let i = 0; i < nodes.length; i++) {
-        const el = nodes[i];
-        const t = (el.textContent || '').trim();
-        if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(t)) {
-          el.style.display = 'none';
+    function cleanDepositModal() {
+      const modal = document.getElementById('depositModal') || document.body;
+      const btns = Array.from(modal.querySelectorAll('button, a, [role="button"]'));
+      const seenIdentifyOrg = [];
+
+      for (const el of btns) {
+        const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(text)) {
+          el.remove();
+          continue;
+        }
+        if (/pay with bank card \/ transfer \(identifyorg\)/i.test(text)) {
+          seenIdentifyOrg.push(el);
         }
       }
+
+      // Keep the first button, remove any duplicates
+      for (let i = 1; i < seenIdentifyOrg.length; i++) {
+        seenIdentifyOrg[i].remove();
+      }
     }
+
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', scrubDepositCrypto);
+      document.addEventListener('DOMContentLoaded', cleanDepositModal);
     } else {
-      scrubDepositCrypto();
+      cleanDepositModal();
     }
     if (document.body) {
-      new MutationObserver(scrubDepositCrypto).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(cleanDepositModal).observe(document.body, { childList: true, subtree: true });
     }
   })();
 </script>

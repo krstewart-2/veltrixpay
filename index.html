@@ -3830,37 +3830,59 @@ function setDepositAmount(val) {
   })();
 </script>
 
+
 <script id="vp-hide-crypto-deposit">
   (function () {
-    function cleanDepositModal() {
-      const modal = document.getElementById('depositModal') || document.body;
-      const btns = Array.from(modal.querySelectorAll('button, a, [role="button"]'));
-      const seenIdentifyOrg = [];
+    const NEW_DESC = 'Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.';
+    const BTN_LABEL = 'Pay with Bank Card / Transfer (IdentifyOrg)';
 
-      for (const el of btns) {
-        const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(text)) {
-          el.remove();
+    function norm(str) {
+      return String(str || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function fixModal() {
+      const targets = Array.from(document.querySelectorAll('p, div, span, button, a, [role="button"]'));
+      const identifyBtns = [];
+
+      for (const el of targets) {
+        if (el.closest('#vp-hide-crypto-deposit')) continue;
+        const txt = norm(el.textContent);
+
+        if (el.tagName === 'P' && /nowpayments|pay\s*\$5|3,000\s*\(bank/i.test(txt)) {
+          el.textContent = NEW_DESC;
           continue;
         }
-        if (/pay with bank card \/ transfer \(identifyorg\)/i.test(text)) {
-          seenIdentifyOrg.push(el);
+
+        if (/^(button|a)$/i.test(el.tagName) || el.getAttribute('role') === 'button') {
+          if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(txt)) {
+            el.remove();
+            continue;
+          }
+          if (/pay with bank card\s*\/\s*transfer\s*\(identifyorg\)/i.test(txt)) {
+            el.textContent = BTN_LABEL;
+            identifyBtns.push(el);
+          }
         }
       }
 
-      // Keep the first button, remove any duplicates
-      for (let i = 1; i < seenIdentifyOrg.length; i++) {
-        seenIdentifyOrg[i].remove();
+      for (let i = 1; i < identifyBtns.length; i++) {
+        identifyBtns[i].remove();
       }
+    }
+
+    function start() {
+      fixModal();
+      new MutationObserver(fixModal).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
     }
 
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', cleanDepositModal);
+      document.addEventListener('DOMContentLoaded', start);
     } else {
-      cleanDepositModal();
-    }
-    if (document.body) {
-      new MutationObserver(cleanDepositModal).observe(document.body, { childList: true, subtree: true });
+      start();
     }
   })();
 </script>

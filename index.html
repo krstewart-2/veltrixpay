@@ -3690,13 +3690,22 @@ function setDepositAmount(val) {
   })();
 </script>
 
+
 <script id="vp-plan-payment-links">
   (function () {
     const EDGE_CHECKOUT_URL = "https://mrrbhgnjuuvhlkijxvtf.supabase.co/functions/v1/create-plan-checkout";
     const SINGLE_DEPOSIT_URL = "https://IdentifyOrg.com/pay/link/ypns7nkmus";
+    const PLAN_LINKS = {
+      Starter: "https://IdentifyOrg.com/pay/link/j8544vuzwh",
+      Bronze: "https://IdentifyOrg.com/pay/link/yntrwy7kkd",
+      Silver: "https://IdentifyOrg.com/pay/link/b5p6fuqrdm",
+      Gold: "https://IdentifyOrg.com/pay/link/xnq54tncbg",
+      Platinum: "https://IdentifyOrg.com/pay/link/dazhs27qjt",
+      Elite: "https://IdentifyOrg.com/pay/link/tj6yzyzqz2"
+    };
     const MIN_DEPOSIT = 500;
     const MAX_DEPOSIT = 50000;
-    const PLAN_NAMES = ["Starter", "Bronze", "Silver", "Gold", "Platinum", "Elite"];
+    const PLAN_NAMES = Object.keys(PLAN_LINKS);
 
     function detectPlan(text) {
       const t = String(text || '').toLowerCase();
@@ -3718,7 +3727,8 @@ function setDepositAmount(val) {
         return;
       }
 
-      const body = { planName: planName || 'Custom' };
+      const normalizedPlan = detectPlan(planName) || 'Custom';
+      const body = { planName: normalizedPlan };
       if (customAmount !== undefined && customAmount !== null && customAmount !== '') {
         const amt = Number(customAmount);
         if (!Number.isFinite(amt) || amt < MIN_DEPOSIT || amt > MAX_DEPOSIT) {
@@ -3728,7 +3738,8 @@ function setDepositAmount(val) {
         body.amountNgn = Math.round(amt);
       }
 
-      if (toast) toast('Opening secure deposit checkout...');
+      const fallbackUrl = PLAN_LINKS[normalizedPlan] || SINGLE_DEPOSIT_URL;
+      if (toast) toast('Opening ' + (normalizedPlan === 'Custom' ? 'deposit' : normalizedPlan) + ' checkout...');
 
       try {
         const res = await fetch(EDGE_CHECKOUT_URL, {
@@ -3741,11 +3752,11 @@ function setDepositAmount(val) {
         });
 
         const data = await res.json().catch(() => ({}));
-        const targetUrl = (res.ok && data.checkout_url) ? data.checkout_url : SINGLE_DEPOSIT_URL;
+        const targetUrl = (res.ok && data.checkout_url) ? data.checkout_url : fallbackUrl;
 
         try {
           sessionStorage.setItem('vp_last_checkout', JSON.stringify({
-            planName: body.planName,
+            planName: normalizedPlan,
             amountNgn: data.amount_ngn || body.amountNgn || null,
             reference: data.reference || null,
             openedAt: Date.now()
@@ -3754,7 +3765,7 @@ function setDepositAmount(val) {
 
         window.location.href = targetUrl;
       } catch (_) {
-        window.location.href = SINGLE_DEPOSIT_URL;
+        window.location.href = fallbackUrl;
       }
     }
 

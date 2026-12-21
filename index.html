@@ -118,6 +118,22 @@
 <style id="vp-hide-2fa">
   .vp-2fa-removed { display: none !important; }
 </style>
+<style id="vp-deposit-ui-fix">
+  #depositModal input[type="number"],
+  #depositModal input[type="text"],
+  #vpDepositAmount {
+    background-color: #0b1020 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    caret-color: #a78bfa !important;
+  }
+  #depositModal .modal-card,
+  #depositModal > div {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+</style>
 </head>
 <body class="min-h-screen flex justify-center items-start md:items-center md:py-6">
 <script id="vp-err-trap">

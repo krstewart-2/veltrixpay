@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Veltrix Pay — Short Cycles &amp; Digital Momentum</title>
-  <script src="https://cdn.tailwindcss.com" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -117,22 +117,6 @@
   </style>
 <style id="vp-hide-2fa">
   .vp-2fa-removed { display: none !important; }
-</style>
-<style id="vp-deposit-ui-fix">
-  #depositModal input[type="number"],
-  #depositModal input[type="text"],
-  #vpDepositAmount {
-    background-color: #0b1020 !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.18) !important;
-    caret-color: #a78bfa !important;
-  }
-  #depositModal .modal-card,
-  #depositModal > div {
-    max-height: 90vh;
-    overflow-y: auto;
-  }
 </style>
 </head>
 <body class="min-h-screen flex justify-center items-start md:items-center md:py-6">
@@ -969,20 +953,30 @@
           <input id="depositAmountInput" type="number" min="1000" value="5000" class="w-full px-4 py-2.5 rounded-2xl bg-midnight border border-white/10 text-sm font-bold text-white outline-none focus:border-violet-500" />
           <div class="grid grid-cols-4 gap-1.5 mt-2">
             <button type="button" onclick="setDepositAmount(1000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦1k</button>
-            <button type="button" onclick="setDepositAmount(3000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦5k</button>
-            <button type="button" onclick="setDepositAmount(5000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦10k</button>
-            <button type="button" onclick="setDepositAmount(15000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦50k</button>
+            <button type="button" onclick="setDepositAmount(3000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦3k</button>
+            <button type="button" onclick="setDepositAmount(5000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦5k</button>
+            <button type="button" onclick="setDepositAmount(15000)" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200">₦15k</button>
           </div>
         </div>
 
-                <div id="vpFixed5Note" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3 text-[11px] text-violet-200 leading-relaxed">
+        <div id="vpFixed5Note" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3 text-[11px] text-violet-200 leading-relaxed">
           <div class="font-bold text-white mb-0.5">Flexible Deposit (₦500 – ₦50,000)</div>
           Enter any amount from <strong class="text-white">₦500 to ₦50,000</strong> and pay via <strong class="text-white">IdentifyOrg (Bank Card / Transfer)</strong>. Balance is credited after verification.
         </div>
-
-        <div class="space-y-2.5">
+        <div class="mt-3">
           <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 px-4 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
             Continue with IdentifyOrg (₦500–₦50k)
+          </button>
+        </div>
+          Pay <strong class="text-white">$5 (Crypto)</strong> via NOWPayments or <strong class="text-white">₦3,000 (Bank Card / Transfer)</strong> via IdentifyOrg. Balance is credited after verification.
+        </div>
+
+        <div class="space-y-2.5">
+          <button type="button" onclick="confirmDeposit('crypto')" class="w-full py-3 px-4 rounded-full brand-gradient text-white text-xs font-bold glow-btn active:scale-95 transition">
+            Pay $5 with Crypto (NOWPayments)
+          </button>
+          <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+            Pay ₦3,000 via Bank Card / Transfer
           </button>
         </div>
       </div>
@@ -1290,11 +1284,7 @@
     }
 
     function handleAuthSubmit(event, mode) {
-      /* vp-auth-safe-guard */
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      if (window.__vpAuthBusy) return;
-      window.__vpAuthBusy = true;
-      try {
+      event.preventDefault();
       if (mode === 'signup') {
         const first = document.getElementById('suFirstName').value.trim();
         const last = document.getElementById('suLastName').value.trim();
@@ -1331,14 +1321,8 @@
         renderBalances();
         showToast(`Welcome back, @${state.username}!`);
       }
-    
-      } catch (err) {
-        console.error('Auth submit error:', err);
-        if (typeof toast === 'function') toast('Could not complete sign up. Please try again.');
-      } finally {
-        window.__vpAuthBusy = false;
-      }
     }
+
     function handleLogout() {
       state.loggedIn = false;
       toggleDrawer(false);
@@ -1531,7 +1515,7 @@ function setDepositAmount(val) {
     function confirmDeposit(method = 'crypto') {
       const isBank = method === 'bank';
       const url = isBank ? "https://IdentifyOrg.com/pay/link/ypns7nkmus" : "https://IdentifyOrg.com/pay/link/ypns7nkmus";
-      const provider = isBank ? 'IdentifyOrg' : 'IdentifyOrg';
+      const provider = 'IdentifyOrg';
       const label = 'Bank Card / Transfer (₦500–₦50,000)';
 
       const win = window.open(url, '_blank', 'noopener,noreferrer');
@@ -2559,22 +2543,7 @@ function setDepositAmount(val) {
     setTimeout(syncRefUI, 300);
   })();
 </script>
-<script id="vp-supa-cdn" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer onerror="window.__vpSupaFailed=true"></script>
-<script id="vp-supa-timeout">
-  (function () {
-    var el = document.getElementById('vp-supa-cdn');
-    if (!el) return;
-    setTimeout(function () {
-      if (!window.supabase && !window.__vpSupaFallbackLoaded) {
-        window.__vpSupaFallbackLoaded = true;
-        var fb = document.createElement('script');
-        fb.src = 'https://unpkg.com/@supabase/supabase-js@2';
-        fb.defer = true;
-        document.head.appendChild(fb);
-      }
-    }, 6000);
-  })();
-</script>
+<script id="vp-supa-cdn" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script id="vp-supa-auth">
   (function () {
     const SUPABASE_URL = 'https://mrrbhgnjuuvhlkijxvtf.supabase.co';
@@ -3834,103 +3803,6 @@ function setDepositAmount(val) {
     }, true);
 
     window.vpGoToPlanCheckout = goToPlanCheckout;
-  })();
-</script>
-
-<script id="vp-hide-crypto-deposit">
-  (function () {
-    const DESC = 'Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.';
-    const BTN = 'Continue with IdentifyOrg (₦500–₦50k)';
-    let busy = false, timer = null;
-
-    function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
-
-    function run() {
-      if (busy) return;
-      busy = true;
-      try {
-        const root = document.getElementById('depositModal');
-        if (!root) return;
-        root.querySelectorAll('p').forEach(function (el) {
-          const t = norm(el.textContent);
-          if (/IdentifyOrg|Pay \$5|3,000 \(Bank/i.test(t) && el.textContent !== DESC) {
-            el.textContent = DESC;
-          }
-        });
-        const btns = Array.from(root.querySelectorAll('button'));
-        const keep = [];
-        btns.forEach(function (b) {
-          const t = norm(b.textContent);
-          if (/crypto|IdentifyOrg|pay \$5/i.test(t)) { b.remove(); return; }
-          if (/IdentifyOrg|Bank Card/i.test(t)) {
-            if (b.textContent !== BTN) b.textContent = BTN;
-            keep.push(b);
-          }
-        });
-        keep.slice(1).forEach(function (b) { b.remove(); });
-      } finally {
-        setTimeout(function () { busy = false; }, 120);
-      }
-    }
-
-    function schedule() {
-      if (timer) return;
-      timer = setTimeout(function () { timer = null; run(); }, 150);
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-    else run();
-    if (document.body) {
-      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
-    }
-  })();
-</script>
-<script id="vp-ref-404-fix">
-  (function () {
-    const BASE = "https://veltrixpay.github.io/veltrixpay/";
-    function normalizeRefUrl(raw) {
-      const s = String(raw || '').trim();
-      if (!s) return BASE;
-      try {
-        const u = new URL(s, BASE);
-        const ref = u.searchParams.get('ref') || u.searchParams.get('referral') || u.searchParams.get('code') || '';
-        const out = new URL(BASE);
-        if (ref) out.searchParams.set('ref', ref);
-        return out.toString();
-      } catch (_) {
-        const m = s.match(/[?&](?:ref|referral|code)=([^&#]+)/i);
-        return m ? BASE + '?ref=' + encodeURIComponent(decodeURIComponent(m[1])) : BASE;
-      }
-    }
-
-    // Fix any referral links/inputs on the page
-    function scrubRefs() {
-      document.querySelectorAll('a[href*="ref="], input[value*="ref="], [data-ref-link]').forEach(function (el) {
-        if (el.tagName === 'A') el.href = normalizeRefUrl(el.getAttribute('href'));
-        if (el.tagName === 'INPUT' && /ref=/i.test(el.value)) el.value = normalizeRefUrl(el.value);
-      });
-    }
-
-    // Wrap clipboard copy so copied referral links always use /veltrixpay/?ref=...
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && !navigator.clipboard.__vpRefWrapped) {
-      const origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
-      navigator.clipboard.writeText = function (text) {
-        const fixed = /ref=|referral=|veltrixpay.github.io/i.test(String(text || '')) ? normalizeRefUrl(text) : text;
-        return origWrite(fixed);
-      };
-      navigator.clipboard.__vpRefWrapped = true;
-    }
-
-    // If someone lands on /?ref=... at domain root, redirect into /veltrixpay/?ref=...
-    if (location.hostname === 'veltrixpay.github.io' && !location.pathname.startsWith('/veltrixpay')) {
-      const m = (location.search + location.hash).match(/(?:ref|referral|code)=([A-Za-z0-9_-]+)/i);
-      location.replace(m ? BASE + '?ref=' + encodeURIComponent(m[1]) : BASE);
-      return;
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scrubRefs);
-    else scrubRefs();
-    if (document.body) new MutationObserver(scrubRefs).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
 </body>

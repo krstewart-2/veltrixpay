@@ -960,7 +960,7 @@
         </div>
 
         <div id="vpFixed5Note" class="rounded-2xl bg-violet-500/10 border border-violet-500/30 p-3 text-[11px] text-violet-200 leading-relaxed">
-          <div class="font-bold text-white mb-0.5">Fixed Checkout Options</div>
+          <div class="font-bold text-white mb-0.5">Flexible Deposit (₦500 – ₦50,000)</div>
           Pay <strong class="text-white">$5 (Crypto)</strong> via NOWPayments or <strong class="text-white">₦3,000 (Bank Card / Transfer)</strong> via IdentifyOrg. Balance is credited after verification.
         </div>
 
@@ -969,7 +969,7 @@
             Pay $5 with Crypto (NOWPayments)
           </button>
           <button type="button" onclick="confirmDeposit('bank')" class="w-full py-3 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold active:scale-95 transition">
-            Pay ₦3,000 via Bank Card / Transfer
+            Continue with IdentifyOrg (₦500–₦50k)
           </button>
         </div>
       </div>
@@ -3798,53 +3798,33 @@ function setDepositAmount(val) {
     window.vpGoToPlanCheckout = goToPlanCheckout;
   })();
 </script>
+
 <script id="vp-hide-crypto-deposit">
   (function () {
-    const NEW_DESC = 'Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.';
-    const BTN_LABEL = 'Pay with Bank Card / Transfer (IdentifyOrg)';
-
-    function norm(s) {
-      return String(s || '').replace(/\s+/g, ' ').trim();
-    }
-
-    function cleanModal() {
-      const modal = document.getElementById('depositModal') || document.body;
-      if (!modal) return;
-
-      const ps = modal.querySelectorAll('p');
-      for (const p of ps) {
-        const t = norm(p.textContent);
-        if (/nowpayments|pay\s*\$5|3,000\s*\(bank/i.test(t)) {
-          p.textContent = NEW_DESC;
-        }
-      }
-
-      const btns = Array.from(modal.querySelectorAll('button'));
-      const kept = [];
-      for (const b of btns) {
+    const DESC = "Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.";
+    const BTN = "Continue with IdentifyOrg (₦500–₦50k)";
+    function norm(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+    function run() {
+      const root = document.getElementById("depositModal") || document.body;
+      if (!root) return;
+      root.querySelectorAll("p, div, span, h1, h2, h3, h4").forEach(function (el) {
+        if (el.children.length > 0) return;
+        const t = norm(el.textContent);
+        if (/^Fixed Checkout Options$/i.test(t)) el.textContent = "Flexible Deposit (₦500 – ₦50,000)";
+        if (/NOWPayments|Pay \$5|3,000 \(Bank/i.test(t)) el.textContent = DESC;
+      });
+      const btns = Array.from(root.querySelectorAll("button"));
+      const keep = [];
+      btns.forEach(function (b) {
         const t = norm(b.textContent);
-        if (/crypto|nowpayments|alt rail|pay\s*\$5/i.test(t)) {
-          b.remove();
-          continue;
-        }
-        if (/identifyorg/i.test(t) && /bank card|transfer|pay with/i.test(t)) {
-          b.textContent = BTN_LABEL;
-          kept.push(b);
-        }
-      }
-      for (let i = 1; i < kept.length; i++) {
-        kept[i].remove();
-      }
+        if (/crypto|nowpayments|pay \$5/i.test(t)) { b.remove(); return; }
+        if (/IdentifyOrg|Bank Card/i.test(t)) { b.textContent = BTN; keep.push(b); }
+      });
+      keep.slice(1).forEach(function (b) { b.remove(); });
     }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', cleanModal);
-    } else {
-      cleanModal();
-    }
-    if (document.body) {
-      new MutationObserver(cleanModal).observe(document.body, { childList: true, subtree: true });
-    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+    else run();
+    if (document.body) new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
 </body>

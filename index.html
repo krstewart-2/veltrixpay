@@ -1277,7 +1277,11 @@
     }
 
     function handleAuthSubmit(event, mode) {
-      event.preventDefault();
+      /* vp-auth-safe-guard */
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      if (window.__vpAuthBusy) return;
+      window.__vpAuthBusy = true;
+      try {
       if (mode === 'signup') {
         const first = document.getElementById('suFirstName').value.trim();
         const last = document.getElementById('suLastName').value.trim();
@@ -1314,8 +1318,14 @@
         renderBalances();
         showToast(`Welcome back, @${state.username}!`);
       }
+    
+      } catch (err) {
+        console.error('Auth submit error:', err);
+        if (typeof toast === 'function') toast('Could not complete sign up. Please try again.');
+      } finally {
+        window.__vpAuthBusy = false;
+      }
     }
-
     function handleLogout() {
       state.loggedIn = false;
       toggleDrawer(false);
@@ -3801,30 +3811,50 @@ function setDepositAmount(val) {
 
 <script id="vp-hide-crypto-deposit">
   (function () {
-    const DESC = "Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.";
-    const BTN = "Continue with IdentifyOrg (₦500–₦50k)";
-    function norm(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+    const DESC = 'Enter any amount from ₦500 to ₦50,000 and pay by Bank Card or Transfer via IdentifyOrg. Balance is credited after verification.';
+    const BTN = 'Continue with IdentifyOrg (₦500–₦50k)';
+    let busy = false, timer = null;
+
+    function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+
     function run() {
-      const root = document.getElementById("depositModal") || document.body;
-      if (!root) return;
-      root.querySelectorAll("p, div, span, h1, h2, h3, h4").forEach(function (el) {
-        if (el.children.length > 0) return;
-        const t = norm(el.textContent);
-        if (/^Fixed Checkout Options$/i.test(t)) el.textContent = "Flexible Deposit (₦500 – ₦50,000)";
-        if (/NOWPayments|Pay \$5|3,000 \(Bank/i.test(t)) el.textContent = DESC;
-      });
-      const btns = Array.from(root.querySelectorAll("button"));
-      const keep = [];
-      btns.forEach(function (b) {
-        const t = norm(b.textContent);
-        if (/crypto|nowpayments|pay \$5/i.test(t)) { b.remove(); return; }
-        if (/IdentifyOrg|Bank Card/i.test(t)) { b.textContent = BTN; keep.push(b); }
-      });
-      keep.slice(1).forEach(function (b) { b.remove(); });
+      if (busy) return;
+      busy = true;
+      try {
+        const root = document.getElementById('depositModal');
+        if (!root) return;
+        root.querySelectorAll('p').forEach(function (el) {
+          const t = norm(el.textContent);
+          if (/NOWPayments|Pay \$5|3,000 \(Bank/i.test(t) && el.textContent !== DESC) {
+            el.textContent = DESC;
+          }
+        });
+        const btns = Array.from(root.querySelectorAll('button'));
+        const keep = [];
+        btns.forEach(function (b) {
+          const t = norm(b.textContent);
+          if (/crypto|nowpayments|pay \$5/i.test(t)) { b.remove(); return; }
+          if (/IdentifyOrg|Bank Card/i.test(t)) {
+            if (b.textContent !== BTN) b.textContent = BTN;
+            keep.push(b);
+          }
+        });
+        keep.slice(1).forEach(function (b) { b.remove(); });
+      } finally {
+        setTimeout(function () { busy = false; }, 120);
+      }
     }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+
+    function schedule() {
+      if (timer) return;
+      timer = setTimeout(function () { timer = null; run(); }, 150);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
     else run();
-    if (document.body) new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+    if (document.body) {
+      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    }
   })();
 </script>
 <script id="vp-ref-404-fix">

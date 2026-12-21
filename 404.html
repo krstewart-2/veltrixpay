@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Redirecting...</title>
+  <script>
+    (function () {
+      var BASE = 'https://veltrixpay.github.io/veltrixpay/';
+      var parts = location.pathname.replace(/^\/veltrixpay\/?/i, '').replace(/\/+$/, '').split('/').filter(Boolean);
+      if (parts.length === 1 && /^[A-Za-z0-9._-]+$/.test(parts[0])) {
+        location.replace(BASE + '?ref=' + encodeURIComponent(parts[0]));
+      } else {
+        location.replace(BASE + location.search + location.hash);
+      }
+    })();
+  </script>
+</head>
+<body>Redirecting to Veltrix Pay...</body>
+</html>
